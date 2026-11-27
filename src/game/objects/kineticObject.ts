@@ -106,6 +106,7 @@ export abstract class KineticObject<
   override sceneReset(scene: LevelScene): void {
     super.sceneReset(scene);
     this.prevPos = this.data.position;
+    this.renderPos = this.data.position;
   }
 
   override getState(): Record<string, unknown> {

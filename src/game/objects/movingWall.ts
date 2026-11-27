@@ -83,7 +83,7 @@ export class MovingWall extends KineticObject<typeof MovingWallSchema> {
     super.sceneReset(scene);
     this.moveFrom = new Vector2(0, 0);
     this.moveTo = this.data.moveTo;
-    this.velocity = this.moveTo.setLength(this.speed);
+    this.setVelocityTowards(this.moveTo, this.speed);
   }
 }
 registerLevelObject('movingWall', MovingWall);

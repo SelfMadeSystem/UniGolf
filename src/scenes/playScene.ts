@@ -11,10 +11,11 @@ export class PlayScene extends LevelScene {
 
     if (stateStack.length > 0) {
       this.loadInitialState();
-    } else {
-      this.saveState();
     }
     this.sceneReset();
+    if (stateStack.length === 0) {
+      this.saveState();
+    }
   }
 
   override get playing() {

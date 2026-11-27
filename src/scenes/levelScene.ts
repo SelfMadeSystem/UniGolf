@@ -281,7 +281,7 @@ export abstract class LevelScene extends Scene {
     const state: LevelState = new Map();
 
     for (const obj of this.objects) {
-      state.set(obj, obj.getState());
+      state.set(obj, obj.getState(this));
     }
 
     return state;

@@ -123,7 +123,7 @@ export abstract class GameObject<
     this.pos = this.data.position;
   }
 
-  getState(): Record<string, unknown> {
+  getState(_scene?: LevelScene): Record<string, unknown> {
     return {
       pos: this.pos,
     };

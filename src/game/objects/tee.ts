@@ -184,10 +184,10 @@ export class Tee extends LevelObject<typeof TeeSchema> {
     });
   }
 
-  override getState(): Record<string, unknown> {
+  override getState(scene = getLevelScene()): Record<string, unknown> {
     return {
       ...super.getState(),
-      active: getLevelScene()?.activeTee === this,
+      active: scene?.activeTee === this,
     };
   }
 

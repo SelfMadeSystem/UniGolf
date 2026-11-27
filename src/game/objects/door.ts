@@ -6,7 +6,12 @@ import type { RigidBody } from './rigidBody';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
 import type { LevelScene } from '@/scenes/levelScene';
 import { getLevelConfig } from '@/scenes/state';
-import { Vec2Schema, numberSchema, rgbSchema } from '@/utils/data';
+import {
+  Vec2Schema,
+  booleanSchema,
+  numberSchema,
+  rgbSchema,
+} from '@/utils/data';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
 
@@ -16,6 +21,7 @@ export const DoorSchema = KineticSchema.extend({
     showInEditor: true,
     relativeTo: 'pos',
   }),
+  oneWay: booleanSchema.default(false),
   speed: numberSchema.default(5),
   wallColor: rgbSchema.default('#815b38'),
   wallOutlineColor: rgbSchema.default('#694829'),
@@ -26,6 +32,7 @@ export class Door extends KineticObject<typeof DoorSchema> {
   public moveFrom: Vector2 = new Vector2(0);
   public moveTo: Vector2 = new Vector2(0);
   public moving = false;
+  public hasHit: boolean = false;
 
   public get speed(): number {
     return this.data.speed;
@@ -53,7 +60,9 @@ export class Door extends KineticObject<typeof DoorSchema> {
   }
 
   override onCollision(rigidBody: RigidBody): void {
+    if (this.data.oneWay && this.hasHit) return;
     if (!this.moving) this.moving = true;
+    this.hasHit = true;
   }
 
   override render(info: RenderInfo): Iterable<RenderPass> {
@@ -81,6 +90,7 @@ export class Door extends KineticObject<typeof DoorSchema> {
       moving: this.moving,
       moveFrom: this.moveFrom,
       moveTo: this.moveTo,
+      hasHit: this.hasHit,
     };
   }
 
@@ -89,6 +99,7 @@ export class Door extends KineticObject<typeof DoorSchema> {
     this.moving = state.moving as boolean;
     this.moveFrom = state.moveFrom as Vector2;
     this.moveTo = state.moveTo as Vector2;
+    this.hasHit = state.hasHit as boolean;
   }
 
   override sceneReset(scene: LevelScene): void {
@@ -97,6 +108,7 @@ export class Door extends KineticObject<typeof DoorSchema> {
     this.moveFrom = new Vector2(0, 0);
     this.moveTo = this.data.moveTo;
     this.velocity = new Vector2(0, 0);
+    this.hasHit = false;
   }
 }
 registerLevelObject('door', Door);

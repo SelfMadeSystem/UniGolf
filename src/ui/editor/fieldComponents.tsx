@@ -304,6 +304,7 @@ function PolyShapeField({
         (object: LevelObject<any>) => {
           // FIXME: types are incorrect
           onSelected(object as PolyObject, type);
+          setPicking(null);
         },
         () => {
           editManager.overrideMode = false;

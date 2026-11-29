@@ -40,7 +40,6 @@ const TeeSchema = LevelObjectSchema.extend({
     showInEditor: true,
   }),
   cameraPadding: positiveNumberSchema.default(50),
-  activeTees: objectIdSchema.array().default([]),
 });
 
 export class Tee extends LevelObject<typeof TeeSchema> {

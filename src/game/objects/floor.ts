@@ -27,7 +27,12 @@ export class Floor extends PolyObject<typeof FloorSchema> {
   static readonly MAX_CACHE_SIZE = 32;
   static readonly MAX_CANVAS_DIM = 4096;
 
-  maxFloorShape: Vector2 = new Vector2(0, 0);
+  private _floorShapeSize: Vector2 | null = null;
+
+  get floorShapeSize(): Vector2 {
+    if (!this._floorShapeSize) this.recalculateFloorShapeSize();
+    return this._floorShapeSize!;
+  }
 
   override get isSolid(): boolean {
     return false;
@@ -49,13 +54,17 @@ export class Floor extends PolyObject<typeof FloorSchema> {
       this.addToRenderer();
     });
     this.on('floorShape', () => {
-      this.maxFloorShape = this.data.floorShape.reduce(
-        (acc, polygon) =>
-          polygon.reduce((innerAcc, point) => innerAcc.max(point), acc),
-        new Vector2(0, 0),
-      );
+      this.recalculateFloorShapeSize();
     });
     this.addToRenderer();
+  }
+
+  recalculateFloorShapeSize(): void {
+    this._floorShapeSize = this.data.floorShape.reduce(
+      (acc, polygon) =>
+        polygon.reduce((innerAcc, point) => innerAcc.max(point), acc),
+      new Vector2(0, 0),
+    );
   }
 
   removeFromRenderers(): void {
@@ -101,8 +110,8 @@ export class Floor extends PolyObject<typeof FloorSchema> {
         zoom === 0 ||
         this.scale.x === 0 ||
         this.scale.y === 0 ||
-        this.maxFloorShape.x === 0 ||
-        this.maxFloorShape.y === 0
+        this.floorShapeSize.x === 0 ||
+        this.floorShapeSize.y === 0
       ) {
         console.warn('Skipping rendering due to zero scale or zoom');
         return;
@@ -114,7 +123,7 @@ export class Floor extends PolyObject<typeof FloorSchema> {
       const shapeCanvas = Floor.getShapeCache(
         this.data.floorShape,
         this.data.floorColor,
-        this.maxFloorShape,
+        this.floorShapeSize,
         zoom * window.devicePixelRatio,
       );
 
@@ -122,8 +131,8 @@ export class Floor extends PolyObject<typeof FloorSchema> {
       let endY = this.pos.y + this.scale.y / 2;
       let startX = this.pos.x - this.scale.x / 2;
       let endX = this.pos.x + this.scale.x / 2;
-      const stepY = this.maxFloorShape.y;
-      const stepX = this.maxFloorShape.x;
+      const stepY = this.floorShapeSize.y;
+      const stepX = this.floorShapeSize.x;
 
       // Adjust start and end positions to align with the visible area and step size
       if (startY < visibleArea.top)
@@ -142,8 +151,8 @@ export class Floor extends PolyObject<typeof FloorSchema> {
             shapeCanvas,
             x,
             y,
-            this.maxFloorShape.x,
-            this.maxFloorShape.y,
+            this.floorShapeSize.x,
+            this.floorShapeSize.y,
           );
         }
       }
@@ -157,10 +166,8 @@ export class Floor extends PolyObject<typeof FloorSchema> {
     this.removeFromRenderers();
   }
 
-  override duplicate(): LevelObject<any> {
-    const copy = super.duplicate() as Floor;
-    copy.maxFloorShape = this.maxFloorShape;
-    return copy;
+  override editorOnAddToScene(): void {
+    this.addToRenderer();
   }
 
   static override *staticRender(info: RenderInfo): Iterable<RenderPass> {

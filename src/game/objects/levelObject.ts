@@ -226,6 +226,11 @@ export abstract class LevelObject<
   }
 
   /**
+   * Called when the object is added to a scene or level.
+   */
+  editorOnAddToScene(): void {}
+
+  /**
    * Duplicates the object, giving it a new ID. The duplicate is not added to any scene or level by default.
    */
   duplicate(): LevelObject<any> {

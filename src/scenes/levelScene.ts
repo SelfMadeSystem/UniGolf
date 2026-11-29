@@ -254,6 +254,7 @@ export abstract class LevelScene extends Scene {
   addObjectToLevel(obj: LevelObject<any>): void {
     this.addObject(obj);
     this.level.objects.push(obj);
+    obj.editorOnAddToScene();
   }
 
   moveObjectToTop(obj: LevelObject<any>): void {

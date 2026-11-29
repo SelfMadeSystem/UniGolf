@@ -24,6 +24,8 @@ export class Floor extends PolyObject<typeof FloorSchema> {
   static draggingFloors: Set<Floor> = new Set();
   static manualFloors: Set<Floor> = new Set();
   static shapeCache: Map<string, HTMLCanvasElement> = new Map();
+  static readonly MAX_CACHE_SIZE = 32;
+  static readonly MAX_CANVAS_DIM = 4096;
 
   maxFloorShape: Vector2 = new Vector2(0, 0);
 
@@ -184,8 +186,23 @@ export class Floor extends PolyObject<typeof FloorSchema> {
     size: Vector2,
     scale: number,
   ): HTMLCanvasElement {
+    // Quantize to a power of two so continuous zooming reuses a few canvases.
+    // Rounding up keeps the image at least as sharp as needed.
+    scale = 2 ** Math.ceil(Math.log2(scale));
+    // Keep canvases at a sane size
+    const maxDim = Math.max(size.x, size.y);
+    if (maxDim * scale > Floor.MAX_CANVAS_DIM) {
+      scale = 2 ** Math.floor(Math.log2(Floor.MAX_CANVAS_DIM / maxDim));
+    }
+
     const key = `${polys}:${color}:${size.s}:${scale}`;
-    if (Floor.shapeCache.has(key)) return Floor.shapeCache.get(key)!;
+    const cached = Floor.shapeCache.get(key);
+    if (cached) {
+      // Refresh recency (Map preserves insertion order)
+      Floor.shapeCache.delete(key);
+      Floor.shapeCache.set(key, cached);
+      return cached;
+    }
 
     const canvas = document.createElement('canvas');
     canvas.width = size.x * scale;
@@ -195,6 +212,14 @@ export class Floor extends PolyObject<typeof FloorSchema> {
     ctx.fillStyle = color;
     ctx.fill(path);
     Floor.shapeCache.set(key, canvas);
+
+    // Evict least recently used canvases
+    while (Floor.shapeCache.size > Floor.MAX_CACHE_SIZE) {
+      const oldest = Floor.shapeCache.keys().next().value!;
+      const old = Floor.shapeCache.get(oldest)!;
+      old.width = old.height = 0; // release backing memory
+      Floor.shapeCache.delete(oldest);
+    }
     return canvas;
   }
 }

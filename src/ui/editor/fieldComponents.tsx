@@ -294,6 +294,7 @@ function PolyShapeField({
       const editManager = levelScene.editManager;
       if (editManager.currentMode instanceof SelectObjectMode) {
         editManager.currentMode.cancel();
+        setPicking(null);
         return;
       }
 

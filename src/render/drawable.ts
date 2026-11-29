@@ -14,6 +14,7 @@ export type CanvasRenderInfo = {
 
 export type RenderInfo = CanvasRenderInfo & {
   visibleArea: AABB;
+  zoom: number;
 };
 
 export interface Drawable {

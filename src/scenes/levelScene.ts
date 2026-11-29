@@ -95,6 +95,7 @@ export abstract class LevelScene extends Scene {
       {
         ...info,
         visibleArea,
+        zoom: this.cameraZoom,
       },
       ctx,
       this.passes,

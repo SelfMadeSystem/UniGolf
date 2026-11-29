@@ -310,3 +310,16 @@ export function generatePathsFromPoints(
 
   return { shadowPath, heightPath, outlinePath, fillPath, waterWallPath };
 }
+
+export function path2d(polys: Vector2[][], scale = 1): Path2D {
+  const path = new Path2D();
+  for (const poly of polys) {
+    for (let i = 0; i < poly.length; i++) {
+      const point = poly[i]!;
+      const op = i === 0 ? 'moveTo' : 'lineTo';
+      path[op](point.x * scale, point.y * scale);
+    }
+    path.closePath();
+  }
+  return path;
+}

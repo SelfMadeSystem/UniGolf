@@ -1,16 +1,19 @@
 import { LAYERS, defaultLevelConfig } from '../levelConfig';
 import { registerLevelObject } from '../levelObjectRegistry';
-import type { PathInfo } from './levelObject';
+import type { LevelObject, PathInfo } from './levelObject';
 import { PolyObject, PolyObjectSchema } from './polyObject';
 import { BatchObjectRenderer } from '@/render/batchObjectRenderer';
 import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
-import { numberSchema, rgbSchema } from '@/utils/data';
+import { floorShapeSchema, numberSchema, rgbSchema } from '@/utils/data';
+import { path2d } from '@/utils/pathUtils';
+import { Vector2 } from '@/utils/vec';
 import z from 'zod';
 
 export const FloorSchema = PolyObjectSchema.extend({
   floorColor: rgbSchema.default('#79b87b'),
   dragCoefficient: numberSchema.default(defaultLevelConfig.dragCoefficient),
   frictionForce: numberSchema.default(defaultLevelConfig.frictionForce),
+  floorShape: floorShapeSchema.default([]),
 });
 
 export class Floor extends PolyObject<typeof FloorSchema> {
@@ -19,6 +22,10 @@ export class Floor extends PolyObject<typeof FloorSchema> {
     floor => floor.data.floorColor,
   );
   static draggingFloors: Set<Floor> = new Set();
+  static manualFloors: Set<Floor> = new Set();
+  static shapeCache: Map<string, HTMLCanvasElement> = new Map();
+
+  maxFloorShape: Vector2 = new Vector2(0, 0);
 
   override get isSolid(): boolean {
     return false;
@@ -36,21 +43,38 @@ export class Floor extends PolyObject<typeof FloorSchema> {
     super(options);
     this.onAny(() => {
       if (this.dragging) return;
-      Floor.batchRenderer.removeObject(this);
-      Floor.batchRenderer.addObject(this);
+      this.removeFromRenderers();
+      this.addToRenderer();
     });
-    Floor.batchRenderer.addObject(this);
+    this.on('floorShape', () => {
+      this.maxFloorShape = this.data.floorShape.reduce(
+        (acc, polygon) =>
+          polygon.reduce((innerAcc, point) => innerAcc.max(point), acc),
+        new Vector2(0, 0),
+      );
+    });
+    this.addToRenderer();
+  }
+
+  removeFromRenderers(): void {
+    Floor.batchRenderer.removeObject(this);
+    Floor.manualFloors.delete(this);
+  }
+
+  addToRenderer(): void {
+    if (this.data.floorShape.length === 0) Floor.batchRenderer.addObject(this);
+    else Floor.manualFloors.add(this);
   }
 
   override startDragging(): void {
     super.startDragging();
-    Floor.batchRenderer.removeObject(this);
+    this.removeFromRenderers();
     Floor.draggingFloors.add(this);
   }
 
   override stopDragging(): void {
     super.stopDragging();
-    Floor.batchRenderer.addObject(this);
+    this.addToRenderer();
     Floor.draggingFloors.delete(this);
   }
 
@@ -61,23 +85,85 @@ export class Floor extends PolyObject<typeof FloorSchema> {
     };
   }
 
-  *renderDragging(info: RenderInfo): Iterable<RenderPass> {
+  *renderManual({ zoom, visibleArea }: RenderInfo): Iterable<RenderPass> {
     const path = this.getPath();
 
     yield pass(LAYERS.FLOOR, ctx => {
-      ctx.fillStyle = this.data.floorColor;
-      ctx.fill(path);
+      if (this.data.floorShape.length === 0) {
+        ctx.fillStyle = this.data.floorColor;
+        ctx.fill(path);
+        return;
+      }
+
+      if (
+        zoom === 0 ||
+        this.scale.x === 0 ||
+        this.scale.y === 0 ||
+        this.maxFloorShape.x === 0 ||
+        this.maxFloorShape.y === 0
+      ) {
+        console.warn('Skipping rendering due to zero scale or zoom');
+        return;
+      }
+
+      ctx.save();
+      ctx.clip(path);
+
+      const shapeCanvas = Floor.getShapeCache(
+        this.data.floorShape,
+        this.data.floorColor,
+        this.maxFloorShape,
+        zoom * window.devicePixelRatio,
+      );
+
+      let startY = this.pos.y - this.scale.y / 2;
+      let endY = this.pos.y + this.scale.y / 2;
+      let startX = this.pos.x - this.scale.x / 2;
+      let endX = this.pos.x + this.scale.x / 2;
+      const stepY = this.maxFloorShape.y;
+      const stepX = this.maxFloorShape.x;
+
+      // Adjust start and end positions to align with the visible area and step size
+      if (startY < visibleArea.top)
+        startY += Math.ceil((visibleArea.top - startY) / stepY) * stepY - stepY;
+      if (startX < visibleArea.left)
+        startX +=
+          Math.ceil((visibleArea.left - startX) / stepX) * stepX - stepX;
+      if (endY > visibleArea.bottom)
+        endY -= Math.ceil((endY - visibleArea.bottom) / stepY) * stepY - stepY;
+      if (endX > visibleArea.right)
+        endX -= Math.ceil((endX - visibleArea.right) / stepX) * stepX - stepX;
+
+      for (let y = startY; y < endY; y += stepY) {
+        for (let x = startX; x < endX; x += stepX) {
+          ctx.drawImage(
+            shapeCanvas,
+            x,
+            y,
+            this.maxFloorShape.x,
+            this.maxFloorShape.y,
+          );
+        }
+      }
+
+      ctx.restore();
     });
   }
 
   override delete(fromLevel?: boolean): void {
     super.delete(fromLevel);
-    Floor.batchRenderer.removeObject(this);
+    this.removeFromRenderers();
+  }
+
+  override duplicate(): LevelObject<any> {
+    const copy = super.duplicate() as Floor;
+    copy.maxFloorShape = this.maxFloorShape;
+    return copy;
   }
 
   static override *staticRender(info: RenderInfo): Iterable<RenderPass> {
-    for (const floor of Floor.draggingFloors) {
-      yield* floor.renderDragging(info);
+    for (const floor of [...Floor.draggingFloors, ...Floor.manualFloors]) {
+      yield* floor.renderManual(info);
     }
 
     for (const [color, paths] of Floor.batchRenderer.getPaths(
@@ -90,6 +176,26 @@ export class Floor extends PolyObject<typeof FloorSchema> {
         }
       });
     }
+  }
+
+  static getShapeCache(
+    polys: Vector2[][],
+    color: string,
+    size: Vector2,
+    scale: number,
+  ): HTMLCanvasElement {
+    const key = `${polys}:${color}:${size.s}:${scale}`;
+    if (Floor.shapeCache.has(key)) return Floor.shapeCache.get(key)!;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = size.x * scale;
+    canvas.height = size.y * scale;
+    const ctx = canvas.getContext('2d')!;
+    const path = path2d(polys, scale);
+    ctx.fillStyle = color;
+    ctx.fill(path);
+    Floor.shapeCache.set(key, canvas);
+    return canvas;
   }
 }
 registerLevelObject('floor', Floor);

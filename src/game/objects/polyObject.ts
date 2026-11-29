@@ -4,11 +4,12 @@ import type { RenderInfo, RenderPass } from '@/render/drawable';
 import { AABB } from '@/utils/aabb';
 import {
   Vec2Schema,
+  polyShapeSchema,
   positiveNumberTo1Schema,
   rotationSchema,
-  shapeSchema,
 } from '@/utils/data';
 import { Segment } from '@/utils/line';
+import { path2d } from '@/utils/pathUtils';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
 
@@ -18,7 +19,7 @@ export const PolyObjectSchema = LevelObjectSchema.extend({
     relativeTo: 'pos',
     multiplier: 0.5,
   }),
-  shape: shapeSchema.default('rectangle'),
+  shape: polyShapeSchema.default('rectangle'),
   rotation: rotationSchema.default(0),
   bounciness: positiveNumberTo1Schema.default(1),
 });
@@ -133,18 +134,8 @@ export abstract class PolyObject<
   }
 
   override getPath(): Path2D {
-    const path = new Path2D();
     const polys = this.getRenderPolygons();
-    if (polys.length > 0) {
-      for (const points of polys) {
-        path.moveTo(points[0]!.x, points[0]!.y);
-        for (let i = 1; i < points.length; i++) {
-          path.lineTo(points[i]!.x, points[i]!.y);
-        }
-        path.closePath();
-      }
-    }
-    return path;
+    return path2d(polys);
   }
 
   override isPointInside(point: Vector2): boolean {

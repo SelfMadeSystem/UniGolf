@@ -7,6 +7,7 @@ import { SelectObjectMode } from '@/game/editor/modes/selectObjectMode';
 import { Vec2PosMode } from '@/game/editor/modes/vec2PosMode';
 import { LAYERS } from '@/game/levelConfig';
 import { getLevelObjectClass } from '@/game/levelObjectRegistry';
+import type { Floor } from '@/game/objects/floor';
 import type { LevelObject } from '@/game/objects/levelObject';
 import { PolyObject } from '@/game/objects/polyObject';
 import { pass } from '@/render/drawable';
@@ -16,13 +17,14 @@ import {
   NormalVec2Schema,
   Vec2Schema,
   booleanSchema,
+  floorShapeSchema,
   numberSchema,
   objectIdSchema,
+  polyShapeSchema,
   positiveNumberSchema,
   positiveNumberTo1Schema,
   rgbSchema,
   rotationSchema,
-  shapeSchema,
   stringSchema,
 } from '@/utils/data';
 import { clamp } from '@/utils/mathUtils';
@@ -226,11 +228,11 @@ function ColorField({ value, onChange }: FieldComponentProps<string>) {
   );
 }
 
-function ShapeField({
+function PolyShapeField({
   value,
   onChange,
   object,
-}: FieldComponentProps<z.infer<typeof shapeSchema>>) {
+}: FieldComponentProps<z.infer<typeof polyShapeSchema>>) {
   const [picking, setPicking] = useState<'union' | 'exclude' | null>(null);
 
   const onSelected = useCallback(
@@ -320,9 +322,11 @@ function ShapeField({
       <select
         className="rounded bg-gray-800 px-2 text-white"
         value={typeof value === 'string' ? value : undefined}
-        onChange={e => onChange(e.target.value as z.infer<typeof shapeSchema>)}
+        onChange={e =>
+          onChange(e.target.value as z.infer<typeof polyShapeSchema>)
+        }
       >
-        {shapeSchema.options.map(option =>
+        {polyShapeSchema.options.map(option =>
           option instanceof ZodArray ? null : (
             <option key={option.value} value={option.value}>
               {option.value}
@@ -347,6 +351,52 @@ function ShapeField({
         {picking ? 'Cancel' : 'Exclude'}
       </button>
     </>
+  );
+}
+
+function FloorShapeField({
+  value,
+  onChange,
+  object,
+}: FieldComponentProps<z.infer<typeof floorShapeSchema>>) {
+  // Converts the floor's polygon shape into a floor shape and turns the polygon
+  // shape into a square.
+  const onConvertHandler = useCallback(() => {
+    const floor = object as Floor;
+    const poly = floor.getBasePolygons();
+    floor.set('shape', 'rectangle');
+    const min = poly
+      .flat()
+      .reduce(
+        (acc, polygon) => acc.min(polygon),
+        new Vector2(Infinity, Infinity),
+      );
+    onChange(poly.map(polygon => polygon.map(point => point.sub(min))));
+  }, [object, onChange]);
+
+  return (
+    <div className="flex flex-col gap-2">
+      <input
+        className="w-full rounded bg-gray-800 px-2 text-white"
+        type="text"
+        value={JSON.stringify(value)}
+        onChange={e => {
+          try {
+            const parsed = JSON.parse(e.target.value);
+            onChange(parsed);
+          } catch {
+            // Ignore JSON parse errors
+          }
+        }}
+      />
+      <button
+        type="button"
+        className="rounded bg-gray-700 px-2 py-1 text-white disabled:cursor-not-allowed disabled:bg-gray-800"
+        onClick={onConvertHandler}
+      >
+        Convert to Floor Shape
+      </button>
+    </div>
   );
 }
 
@@ -530,7 +580,8 @@ function ArrayField({
 registerSchemaComponent(Vec2Schema, Vec2Field);
 registerSchemaComponent(NormalVec2Schema, NormalVec2Field);
 registerSchemaComponent(rgbSchema, ColorField);
-registerSchemaComponent(shapeSchema, ShapeField);
+registerSchemaComponent(polyShapeSchema, PolyShapeField);
+registerSchemaComponent(floorShapeSchema, FloorShapeField);
 registerSchemaComponent(rotationSchema, RotationField);
 registerSchemaComponent(numberSchema, NumberField);
 registerSchemaComponent(positiveNumberSchema, PositiveNumberField);

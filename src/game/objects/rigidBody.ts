@@ -75,6 +75,11 @@ export abstract class RigidBody<
     return this.radius * this.mass;
   }
 
+  getRenderPos(t: number): Vector2 {
+    const scene = getLevelScene();
+    return this.prevPos.lerp(this.pos, scene?.playing ? t : 1);
+  }
+
   getBaseAABB(): AABB {
     return AABB.fromCenterSize(this.pos, [this.radius * 2, this.radius * 2]);
   }
@@ -226,7 +231,7 @@ export abstract class RigidBody<
 
     const scene = getLevelScene();
 
-    const pos = this.prevPos.lerp(this.pos, scene?.playing ? tickInterp : 1);
+    const pos = this.getRenderPos(tickInterp);
 
     let { radius } = this;
     let height = pathInfo.height ?? 0;

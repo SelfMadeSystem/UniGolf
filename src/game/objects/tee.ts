@@ -11,7 +11,6 @@ import {
   Vec2Schema,
   booleanSchema,
   numberSchema,
-  objectIdSchema,
   positiveNumberSchema,
   rgbSchema,
 } from '@/utils/data';
@@ -151,9 +150,10 @@ export class Tee extends LevelObject<typeof TeeSchema> {
       ctx.lineWidth = 1;
       ctx.save();
       ctx.translate(...this.driverPos.a);
+      const ballPos = this.ball.getRenderPos(info.tickInterp);
       const angle = Math.atan2(
-        this.driverPos.y - this.ball.pos.y,
-        this.driverPos.x - this.ball.pos.x,
+        this.driverPos.y - ballPos.y,
+        this.driverPos.x - ballPos.x,
       );
       ctx.rotate(angle);
 
@@ -163,12 +163,12 @@ export class Tee extends LevelObject<typeof TeeSchema> {
 
       ctx.restore();
       ctx.save();
-      ctx.translate(...this.ball.pos.a);
+      ctx.translate(...ballPos.a);
       ctx.rotate(angle);
 
       // Arrow pointing in direction of the shot
       const arrowLength = Math.min(
-        this.ball.pos.sub(this.driverPos).length(),
+        ballPos.sub(this.driverPos).length(),
         this.data.maxDriverDistance,
       );
       ctx.beginPath();

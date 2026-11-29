@@ -1,6 +1,5 @@
 import { Ball, BallSchema } from './ball';
 import { Tee } from './tee';
-import type { LevelScene } from '@/scenes/levelScene';
 import { getLevelScene } from '@/scenes/state';
 import { Vector2 } from '@/utils/vec';
 import type z from 'zod';

@@ -19,6 +19,7 @@ export class LevelObjectCollection implements Iterable<T> {
   private readonly byType = new Map<tT, Set<T>>();
   private readonly spatialGrid = new LevelObjectRBush<T>();
   private readonly renderSpatialGrid = new LevelObjectRBush<T>();
+  private readonly aabbChangeListeners = new Map<T, () => void>();
 
   constructor(objects: Iterable<T> = []) {
     this.replace(objects);
@@ -54,12 +55,7 @@ export class LevelObjectCollection implements Iterable<T> {
       throw new Error(`Duplicate game object id: ${object.id}`);
     }
 
-    object.onAabbChange(() => {
-      this.spatialGrid.update(object);
-      if (object.hasRender()) {
-        this.renderSpatialGrid.update(object);
-      }
-    });
+    this.trackAabbChanges(object);
     this.items.push(object);
     this.byId.set(object.id, object);
     this.registerByType(object);
@@ -75,6 +71,7 @@ export class LevelObjectCollection implements Iterable<T> {
       throw new Error(`Duplicate game object id: ${object.id}`);
     }
 
+    this.trackAabbChanges(object);
     this.items.unshift(object);
     this.byId.set(object.id, object);
     this.spatialGrid.insert(object);
@@ -92,6 +89,8 @@ export class LevelObjectCollection implements Iterable<T> {
     }
 
     this.items.splice(index, 1);
+    this.aabbChangeListeners.get(object)?.();
+    this.aabbChangeListeners.delete(object);
     this.byId.delete(object.id);
     this.spatialGrid.remove(object);
     this.renderSpatialGrid.remove(object);
@@ -104,12 +103,13 @@ export class LevelObjectCollection implements Iterable<T> {
   }
 
   replace(objects: Iterable<T>): void {
+    const replacement = [...objects];
     this.clear();
-    for (const object of objects) {
+    for (const object of replacement) {
       this.add(object, true);
     }
-    this.spatialGrid.load([...objects]);
-    this.renderSpatialGrid.load([...objects].filter(obj => obj.hasRender()));
+    this.spatialGrid.load(replacement);
+    this.renderSpatialGrid.load(replacement.filter(obj => obj.hasRender()));
   }
 
   queryByBBox(aabb: BBox): Iterable<T> {
@@ -117,6 +117,10 @@ export class LevelObjectCollection implements Iterable<T> {
   }
 
   clear(): void {
+    for (const unsubscribe of this.aabbChangeListeners.values()) {
+      unsubscribe();
+    }
+    this.aabbChangeListeners.clear();
     this.items.length = 0;
     this.byId.clear();
     this.byType.clear();
@@ -143,6 +147,16 @@ export class LevelObjectCollection implements Iterable<T> {
     thisArg?: unknown,
   ): void {
     this.items.forEach(callback, thisArg);
+  }
+
+  private trackAabbChanges(object: T): void {
+    const unsubscribe = object.onAabbChange(() => {
+      this.spatialGrid.update(object);
+      if (object.hasRender()) {
+        this.renderSpatialGrid.update(object);
+      }
+    });
+    this.aabbChangeListeners.set(object, unsubscribe);
   }
 
   /**

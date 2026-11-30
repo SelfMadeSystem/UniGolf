@@ -8,6 +8,7 @@
     "start": "NODE_ENV=production bun src/index.ts",
     "fmt": "prettier --write .",
     "lint": "eslint . --ext .ts,.tsx",
+    "test": "bun test",
     "build": "bun run build.ts"
   },
   "dependencies": {

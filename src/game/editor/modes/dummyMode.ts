@@ -6,7 +6,7 @@ export class DummyMode implements InteractionMode {
 
   pointermove(): void {}
   pointerup(): void {
-    this.editManager.setMode('select');
+    this.editManager.setMode(this.editManager.selectedTool);
   }
   pointerdown(): void {}
 }

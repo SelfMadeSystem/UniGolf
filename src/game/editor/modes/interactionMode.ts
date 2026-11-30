@@ -6,6 +6,7 @@ export interface InteractionMode {
   pointermove(info: PointerInfo): void;
   pointerup(info: PointerInfo): void;
   pointerdown(info: PointerInfo): void;
+  updateHighlight?(info: PointerInfo): void;
   onEnter?(): void;
   onExit?(): void;
 }

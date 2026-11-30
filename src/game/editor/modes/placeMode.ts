@@ -66,7 +66,6 @@ export class PlaceMode implements InteractionMode {
     const pointerPos = scene.screenToWorld(info.pos);
     const snappedPointer = this.editManager.getSnappedPoint(pointerPos);
     this.editManager.selectionPointer = snappedPointer;
-    this.editManager.updateHighlight(info);
   }
 
   pointerup(info: PointerInfo): void {

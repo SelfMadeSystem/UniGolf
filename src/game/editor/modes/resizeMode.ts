@@ -78,8 +78,7 @@ export class ResizeMode implements InteractionMode {
     }
 
     this.editManager.startPointer = null;
-    this.editManager.updateHighlight(info);
-    this.editManager.setMode('select');
+    this.editManager.setMode(this.editManager.selectedTool);
 
     const oldState = this.ogState;
 

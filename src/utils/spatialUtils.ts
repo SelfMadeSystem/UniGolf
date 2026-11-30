@@ -48,6 +48,7 @@ export class LevelObjectRBush<T extends LevelObject<any>> extends RBush<T> {
   // cache the AABBs because otherwise, removing items from the RBush doesn't
   // remove the old AABB if the item's position has changed since it was inserted
   private readonly itemAabbCache: Map<T, BBox> = new Map();
+  private loading = false;
 
   constructor(maxEntries?: number) {
     super(maxEntries);
@@ -78,11 +79,16 @@ export class LevelObjectRBush<T extends LevelObject<any>> extends RBush<T> {
       }
       this.itemAabbCache.set(item, getAABB(item));
     }
-    return super.load(items);
+    this.loading = true;
+    try {
+      return super.load(items);
+    } finally {
+      this.loading = false;
+    }
   }
 
   override insert(item: T): RBush<T> {
-    if (this.itemAabbCache.has(item)) {
+    if (this.itemAabbCache.has(item) && !this.loading) {
       console.warn('Inserting item that already exists in RBush:', item);
     }
     this.itemAabbCache.set(item, getAABB(item));

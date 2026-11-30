@@ -21,7 +21,9 @@ export class SelectObjectMode implements InteractionMode {
     this.exitCb();
   }
 
-  pointermove(info: PointerInfo): void {
+  pointermove(_info: PointerInfo): void {}
+
+  updateHighlight(info: PointerInfo): void {
     this.editManager.highlightedObject = this.getHoveredObject(info);
   }
 
@@ -41,15 +43,11 @@ export class SelectObjectMode implements InteractionMode {
 
   private getHoveredObject(info: PointerInfo): LevelObject<any> | null {
     const scene = this.editManager.scene;
-    const eligibleObjects = new Set(
-      this.targetClass
-        ? scene.objects.getByType(this.targetClass)
-        : scene.objects.getByType(LevelObject),
-    ) as Set<LevelObject<any>>;
-
     const worldPos = scene.screenToWorld(info.pos);
 
-    for (const object of eligibleObjects) {
+    for (const object of scene.objects.toReversed()) {
+      if (!(object instanceof LevelObject)) continue;
+      if (this.targetClass && !(object instanceof this.targetClass)) continue;
       if (object.isPointInside(worldPos)) {
         return object;
       }

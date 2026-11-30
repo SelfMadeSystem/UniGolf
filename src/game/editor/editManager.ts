@@ -50,6 +50,7 @@ export class EditManager implements Drawable, PointerEventHandler {
   public set currentMode(mode: InteractionMode) {
     this._currentMode.onExit?.();
     this._currentMode = mode;
+    this.highlightedObject = null;
     this._currentMode.onEnter?.();
   }
   private keybinds = new KeybindsManager();
@@ -305,13 +306,25 @@ export class EditManager implements Drawable, PointerEventHandler {
 
   // ===== Event Handlers =====
   pointermove(info: PointerInfo): void {
-    this.currentMode.pointermove(info);
+    const mode = this.currentMode;
+    mode.pointermove(info);
+    if (this.currentMode !== mode) return;
+    this.refreshHighlight(info);
   }
 
   pointerup(info: PointerInfo): void {
     this.currentMode.pointerup(info);
     this.startPointer = null;
     this.selectionPointer = null;
+    this.refreshHighlight(info);
+  }
+
+  private refreshHighlight(info: PointerInfo): void {
+    if (this.currentMode.updateHighlight) {
+      this.currentMode.updateHighlight(info);
+    } else {
+      this.highlightedObject = null;
+    }
   }
 
   pointerdown(info: PointerInfo): void {

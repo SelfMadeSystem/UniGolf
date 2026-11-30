@@ -29,6 +29,7 @@ export class MoveMode implements InteractionMode {
       for (const obj of this.editManager.selectedObjects) {
         obj.stopDragging();
       }
+      this.editManager.setMode(this.editManager.selectedTool);
       return;
     }
 
@@ -40,8 +41,7 @@ export class MoveMode implements InteractionMode {
     }
 
     this.editManager.startPointer = null;
-    this.editManager.updateHighlight(info);
-    this.editManager.setMode('select');
+    this.editManager.setMode(this.editManager.selectedTool);
 
     for (const obj of this.editManager.selectedObjects) {
       obj.stopDragging();

@@ -42,6 +42,9 @@ export class SelectMode implements InteractionMode {
   pointermove(info: PointerInfo): void {
     const scene = this.editManager.scene;
     this.editManager.selectionPointer = scene.screenToWorld(info.pos);
+  }
+
+  updateHighlight(info: PointerInfo): void {
     this.editManager.updateHighlight(info);
   }
 

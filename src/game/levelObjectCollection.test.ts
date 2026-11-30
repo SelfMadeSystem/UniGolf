@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, test } from 'bun:test';
+import { afterAll, describe, expect, spyOn, test } from 'bun:test';
 
 const originalPath2D = Object.getOwnPropertyDescriptor(globalThis, 'Path2D');
 Object.defineProperty(globalThis, 'Path2D', {
@@ -21,6 +21,17 @@ afterAll(() => {
 });
 
 describe('level object collection spatial indexes', () => {
+  test('does not warn when bulk-loading new objects', () => {
+    const warn = spyOn(console, 'warn');
+
+    try {
+      new LevelObjectCollection([new Ball({})]);
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   test('updates spatial indexes for prepended objects', () => {
     const ball = new Ball({ position: new Vector2(0, 0) });
     const objects = new LevelObjectCollection();

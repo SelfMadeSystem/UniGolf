@@ -6,15 +6,15 @@ import type { RigidBody } from './rigidBody';
 import { Tee } from './tee';
 import { getLevelScene } from '@/scenes/state';
 import { AABB } from '@/utils/aabb';
-import { objectIdSchema, positiveNumberSchema, rgbSchema } from '@/utils/data';
+import { numberSchema, objectIdSchema, rgbSchema } from '@/utils/data';
 import type { Vector2 } from '@/utils/vec';
 import z from 'zod';
 
 export const HoleSchema = CircleObjectSchema.extend({
   teeColor: rgbSchema.default('#f79d60'),
-  radius: positiveNumberSchema.default(20),
+  radius: numberSchema.positive().default(20),
   nextTee: objectIdSchema.optional().meta({ ofType: 'tee' }),
-  nextTeeDelay: positiveNumberSchema.default(0.5),
+  nextTeeDelay: numberSchema.nonnegative().default(0.5).meta({ step: 0.1 }),
 });
 
 const HOLE_OUTLINE_WIDTH = 5;

@@ -1,4 +1,4 @@
-import { PolyObject, PolyObjectSchema, SHAPE_POINTS } from './polyObject';
+import { PolyObject, PolyObjectSchema } from './polyObject';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
 import type { LevelScene } from '@/scenes/levelScene';
 import { getLevelScene } from '@/scenes/state';

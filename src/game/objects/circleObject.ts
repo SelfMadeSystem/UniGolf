@@ -3,12 +3,12 @@ import { LevelObject, LevelObjectSchema, type PathInfo } from './levelObject';
 import type { RigidBody } from './rigidBody';
 import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
 import { AABB } from '@/utils/aabb';
-import { positiveNumberSchema } from '@/utils/data';
+import { numberSchema } from '@/utils/data';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
 
 export const CircleObjectSchema = LevelObjectSchema.extend({
-  radius: positiveNumberSchema.default(10),
+  radius: numberSchema.positive().default(10),
 });
 
 export type Constraint = {

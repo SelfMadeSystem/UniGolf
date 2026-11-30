@@ -4,17 +4,16 @@ import { CircleObject, CircleObjectSchema } from './circleObject';
 import type { PathInfo } from './levelObject';
 import type { RigidBody } from './rigidBody';
 import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
-import type { LevelScene } from '@/scenes/levelScene';
 import { getLevelConfig, getLevelScene } from '@/scenes/state';
 import { blendColors } from '@/utils/colorUtils';
-import { objectIdSchema, positiveNumberSchema, rgbSchema } from '@/utils/data';
+import { numberSchema, objectIdSchema, rgbSchema } from '@/utils/data';
 import z from 'zod';
 
 export const PortalSchema = CircleObjectSchema.extend({
   portalColor: rgbSchema.default('#a855f7'),
   portalOutlineColor: rgbSchema.default('#7c3aed'),
   portalAccentColor: rgbSchema.default('#e9d5ff'),
-  radius: positiveNumberSchema.default(25),
+  radius: numberSchema.positive().default(25),
   pairedPortalId: objectIdSchema.optional().meta({ ofType: 'portal' }),
 });
 

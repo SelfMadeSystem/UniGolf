@@ -7,14 +7,14 @@ import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
 import type { LevelScene } from '@/scenes/levelScene';
 import { getLevelConfig, getLevelScene } from '@/scenes/state';
 import { AABB } from '@/utils/aabb';
-import { Vec2Schema, positiveNumberSchema } from '@/utils/data';
+import { Vec2Schema, numberSchema } from '@/utils/data';
 import { lerp } from '@/utils/mathUtils';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
 
 export const RigidBodySchema = LevelObjectSchema.extend({
-  radius: positiveNumberSchema.default(12.5),
-  mass: positiveNumberSchema.default(1),
+  radius: numberSchema.positive().default(12.5),
+  mass: numberSchema.positive().default(1),
   velocity: Vec2Schema.default(new Vector2(0, 0)).meta({
     showInEditor: true,
     relativeTo: 'pos',

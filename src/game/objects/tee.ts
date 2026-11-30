@@ -11,7 +11,6 @@ import {
   Vec2Schema,
   booleanSchema,
   numberSchema,
-  positiveNumberSchema,
   rgbSchema,
 } from '@/utils/data';
 import { clamp } from '@/utils/mathUtils';
@@ -25,20 +24,23 @@ const TeeSchema = LevelObjectSchema.extend({
     multiplier: 0.5,
   }),
   teeColor: rgbSchema.default('#f79d60'),
-  radius: positiveNumberSchema.default(9),
+  radius: numberSchema.positive().default(9),
   ballActive: booleanSchema.default(true),
   active: booleanSchema.default(false),
-  maxDriverDistance: positiveNumberSchema.default(150),
-  driverPowerMultiplier: positiveNumberSchema.default(0.3),
-  cameraMinZoom: numberSchema.default(0),
-  cameraMaxZoom: positiveNumberSchema.default(1),
+  maxDriverDistance: numberSchema.positive().default(150),
+  driverPowerMultiplier: numberSchema
+    .positive()
+    .default(0.3)
+    .meta({ step: 0.1 }),
+  cameraMinZoom: numberSchema.nonnegative().default(0).meta({ step: 0.1 }),
+  cameraMaxZoom: numberSchema.nonnegative().default(1).meta({ step: 0.1 }),
   cameraTl: Vec2Schema.default(new Vector2(0, 0)).meta({
     showInEditor: true,
   }),
   cameraBr: Vec2Schema.default(new Vector2(0, 0)).meta({
     showInEditor: true,
   }),
-  cameraPadding: positiveNumberSchema.default(50),
+  cameraPadding: numberSchema.nonnegative().default(50),
 });
 
 export class Tee extends LevelObject<typeof TeeSchema> {

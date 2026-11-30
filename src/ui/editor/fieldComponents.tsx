@@ -21,13 +21,10 @@ import {
   numberSchema,
   objectIdSchema,
   polyShapeSchema,
-  positiveNumberSchema,
-  positiveNumberTo1Schema,
   rgbSchema,
   rotationSchema,
   stringSchema,
 } from '@/utils/data';
-import { clamp } from '@/utils/mathUtils';
 import { excludeShape, unionPolygons } from '@/utils/shapeUtils';
 import { Vector2 } from '@/utils/vec';
 import { useCallback, useEffect, useState } from 'react';
@@ -418,41 +415,28 @@ function RotationField({ value, onChange }: FieldComponentProps<number>) {
   );
 }
 
-function NumberField({ value, onChange }: FieldComponentProps<number>) {
+function NumberField({ value, schema, onChange }: FieldComponentProps<number>) {
+  let min = -Infinity;
+  let max = Infinity;
+  let step = 1;
+
+  if ('minValue' in schema && typeof schema.minValue === 'number')
+    min = schema.minValue;
+  if ('maxValue' in schema && typeof schema.maxValue === 'number')
+    max = schema.maxValue;
+
+  const meta = schema.meta();
+  if (meta && 'step' in meta && typeof meta.step === 'number') step = meta.step;
+
   return (
     <input
       className="w-24 rounded bg-gray-800 px-2 text-white"
       type="number"
       value={value}
+      min={min}
+      max={max}
+      step={step}
       onChange={e => onChange(Number(e.target.value))}
-    />
-  );
-}
-
-function PositiveNumberField({ value, onChange }: FieldComponentProps<number>) {
-  return (
-    <input
-      className="w-24 rounded bg-gray-800 px-2 text-white"
-      type="number"
-      min={0}
-      value={value}
-      onChange={e => onChange(Math.max(0, Number(e.target.value)))}
-    />
-  );
-}
-
-function PositiveNumberTo1Field({
-  value,
-  onChange,
-}: FieldComponentProps<number>) {
-  return (
-    <input
-      className="w-24 rounded bg-gray-800 px-2 text-white"
-      type="number"
-      min={0}
-      max={1}
-      value={value}
-      onChange={e => onChange(clamp(Number(e.target.value), 0, 1))}
     />
   );
 }
@@ -586,9 +570,8 @@ registerSchemaComponent(polyShapeSchema, PolyShapeField);
 registerSchemaComponent(floorShapeSchema, FloorShapeField);
 registerSchemaComponent(rotationSchema, RotationField);
 registerSchemaComponent(numberSchema, NumberField);
-registerSchemaComponent(positiveNumberSchema, PositiveNumberField);
-registerSchemaComponent(positiveNumberTo1Schema, PositiveNumberTo1Field);
 registerSchemaComponent(booleanSchema, BooleanField);
 registerSchemaComponent(stringSchema, StringField);
 registerSchemaComponent(objectIdSchema, ObjectIdField);
+registerZodTypeComponent('number', NumberField);
 registerZodTypeComponent('array', ArrayField);

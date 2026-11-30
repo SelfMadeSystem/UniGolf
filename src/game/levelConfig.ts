@@ -4,7 +4,7 @@ import {
   serializedLevelObject,
 } from './levelObjectRegistry';
 import { LevelObject } from './objects/levelObject';
-import { positiveNumberSchema, stringSchema } from '@/utils/data';
+import { numberSchema, stringSchema } from '@/utils/data';
 import z from 'zod';
 
 // TODO: put these in a more sensible place
@@ -42,13 +42,13 @@ export const levelConfigSchema = z.object({
   waterFillColor: stringSchema.default('#40A0FF'),
   waterWallColor: stringSchema.default('#779977'),
   shadowColor: stringSchema.default('#00000019'),
-  outlineWidth: positiveNumberSchema.default(2),
-  wallHeight: positiveNumberSchema.default(4),
-  shadowWidth: positiveNumberSchema.default(4),
-  waterWallHeight: positiveNumberSchema.default(8),
-  dragCoefficient: positiveNumberSchema.default(0.99),
-  frictionForce: positiveNumberSchema.default(0.35),
-  constrainedDragMultiplier: positiveNumberSchema.default(0.9),
+  outlineWidth: numberSchema.nonnegative().default(2),
+  wallHeight: numberSchema.nonnegative().default(4),
+  shadowWidth: numberSchema.nonnegative().default(4),
+  waterWallHeight: numberSchema.nonnegative().default(8),
+  dragCoefficient: numberSchema.nonnegative().default(0.99),
+  frictionForce: numberSchema.nonnegative().default(0.35),
+  constrainedDragMultiplier: numberSchema.nonnegative().default(0.9),
 });
 export const defaultLevelConfig = levelConfigSchema.parse({});
 export type LevelConfig = z.infer<typeof levelConfigSchema>;

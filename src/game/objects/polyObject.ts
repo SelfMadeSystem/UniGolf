@@ -4,8 +4,8 @@ import type { RenderInfo, RenderPass } from '@/render/drawable';
 import { AABB } from '@/utils/aabb';
 import {
   Vec2Schema,
+  numberSchema,
   polyShapeSchema,
-  positiveNumberTo1Schema,
   rotationSchema,
 } from '@/utils/data';
 import { Segment } from '@/utils/line';
@@ -21,7 +21,7 @@ export const PolyObjectSchema = LevelObjectSchema.extend({
   }),
   shape: polyShapeSchema.default('rectangle'),
   rotation: rotationSchema.default(0),
-  bounciness: positiveNumberTo1Schema.default(1),
+  bounciness: numberSchema.nonnegative().default(1).meta({ step: 0.1 }),
 });
 
 const CCW_ROT_TABLE = {

@@ -4,7 +4,6 @@ import type { PathInfo } from './levelObject';
 import { PolyObject, PolyObjectSchema } from './polyObject';
 import type { RigidBody } from './rigidBody';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
-import type { LevelScene } from '@/scenes/levelScene';
 import { getLevelConfig } from '@/scenes/state';
 import { numberSchema, rgbSchema } from '@/utils/data';
 import z from 'zod';

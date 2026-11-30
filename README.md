@@ -28,6 +28,11 @@ Output will be in the `dist` folder. You can serve it with any static file serve
 bun test
 ```
 
+Physics collision detection lives in `src/game/collisionMath.ts`, separate from
+scene integration in `src/game/physics.ts`. Collision times are fractions of a
+tick. Ball-ball detection currently ignores significant initial overlaps; the
+tests cover this existing limitation as well as normal collision response.
+
 ## License
 
 This project is licensed under the GPL-3.0 License. See the [LICENSE](LICENSE) file for details.

@@ -189,9 +189,10 @@ export abstract class RigidBody<
     this.velocity = this.velocity.mult(dragCoefficient);
     const lenSq = this.velocity.lenSq();
     if (lenSq > frictionForce) {
-      this.velocity = this.velocity.sub(this.velocity.setLength(frictionForce));
+      const friction = Math.min(frictionForce, Math.sqrt(lenSq));
+      this.velocity = this.velocity.sub(this.velocity.setLength(friction));
     } else {
-      this.velocity = this.velocity.mult(1 - frictionForce);
+      this.velocity = this.velocity.mult(Math.max(0, 1 - frictionForce));
     }
     this.resolveConstraint();
   }

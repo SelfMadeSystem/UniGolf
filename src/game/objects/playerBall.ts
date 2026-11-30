@@ -27,13 +27,10 @@ export class PlayerBall extends Ball {
     const scene = getLevelScene();
     if (!scene) return;
 
-    const tees = scene.objects.filter(
-      (obj): obj is Tee => obj instanceof Tee && obj !== this.tee,
-    );
+    const objs = scene.objects.queryByBBox(this.getBaseAABB());
 
-    if (!tees.length) return;
-
-    for (const tee of tees) {
+    for (const tee of objs) {
+      if (!(tee instanceof Tee) || tee === this.tee) continue;
       if (!tee.isPointInside(this.pos)) continue;
 
       this.setActiveTee(tee);

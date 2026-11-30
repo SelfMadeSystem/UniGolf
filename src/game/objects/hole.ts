@@ -77,6 +77,7 @@ export class Hole extends CircleObject<typeof HoleSchema> {
     }
 
     nextTee.activate();
+    scene.saveState();
 
     setTimeout(() => {
       nextTee.focusCamera();

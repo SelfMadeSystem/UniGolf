@@ -33,10 +33,17 @@ export class MoveMode implements InteractionMode {
       return;
     }
 
+    const aabb = this.editManager.getSelectedAABB();
+    if (!aabb) throw new Error('No selection region AABB found');
+    const tlPos = aabb.tl;
+    const tlSnapped = tlPos.snapToGrid(
+      this.editManager.scene.editorGrid.gridSize,
+    );
+    const snapDiff = tlSnapped.sub(tlPos);
+
     const newState = new Map<LevelObject, Vector2>();
     for (const obj of this.editManager.selectedObjects) {
-      obj.editorSnapToGrid(this.editManager.scene.editorGrid.gridSize);
-      obj.set('position', obj.pos);
+      obj.set('position', (obj.pos = obj.pos.add(snapDiff)));
       newState.set(obj, obj.pos);
     }
 

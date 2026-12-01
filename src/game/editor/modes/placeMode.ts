@@ -164,8 +164,10 @@ export class PlaceMode implements InteractionMode {
     this.editManager.selectObject(newObj, false);
 
     // Snap to grid
-    newObj.editorSnapToGrid(scene.editorGrid.gridSize);
-    newObj.set('position', newObj.pos);
+    newObj.set(
+      'position',
+      (newObj.pos = newObj.pos.snapToGrid(scene.editorGrid.gridSize)),
+    );
 
     this.editManager.history.push({
       name: 'Place object',

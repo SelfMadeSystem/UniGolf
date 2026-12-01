@@ -198,19 +198,6 @@ export abstract class LevelObject<
   }
 
   /**
-   * Snaps the top-left corner of the object's AABB to the grid.
-   */
-  editorSnapToGrid(gridSize: number): void {
-    const aabb = this.getAABB();
-    const snappedTL = new Vector2(
-      Math.round(aabb.tl.x / gridSize) * gridSize,
-      Math.round(aabb.tl.y / gridSize) * gridSize,
-    );
-    const delta = snappedTL.sub(aabb.tl);
-    this.pos = this.pos.add(delta);
-  }
-
-  /**
    * Scales the object relative to its center by the given scale factor.
    */
   abstract editorScale(scale: Vector2): void;

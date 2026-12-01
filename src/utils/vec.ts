@@ -239,6 +239,18 @@ export class Vector2 implements BBox {
     return this.min(max).max(min);
   }
 
+  /**
+   * Snaps the Vector2 to the nearest grid based on the given grid size.
+   * @param gridSize The size of the grid to snap to.
+   * @returns A new Vector2 snapped to the nearest grid.
+   */
+  snapToGrid(gridSize: number): Vector2 {
+    return new Vector2(
+      Math.round(this.x / gridSize) * gridSize,
+      Math.round(this.y / gridSize) * gridSize,
+    );
+  }
+
   clone(): Vector2 {
     return new Vector2(this.x, this.y);
   }

@@ -3,11 +3,13 @@ import type { InteractionMode } from './interactionMode';
 import { LevelObject } from '@/game/objects/levelObject';
 import type { PointerInfo } from '@/render/pointerEvents';
 
-export class SelectObjectMode implements InteractionMode {
+export class SelectObjectMode<
+  T extends LevelObject<any>,
+> implements InteractionMode {
   constructor(
     private editManager: EditManager,
-    public readonly filter: ((obj: LevelObject<any>) => boolean) | null,
-    private readonly selectCb: (object: LevelObject<any>) => void,
+    public readonly filter: (obj: LevelObject<any>) => obj is T,
+    private readonly selectCb: (object: T) => void,
     private readonly exitCb: () => void,
     private readonly restoreMode: InteractionMode,
   ) {}
@@ -41,13 +43,13 @@ export class SelectObjectMode implements InteractionMode {
     this.editManager.currentMode = this.restoreMode;
   }
 
-  private getHoveredObject(info: PointerInfo): LevelObject<any> | null {
+  private getHoveredObject(info: PointerInfo): T | null {
     const scene = this.editManager.scene;
     const worldPos = scene.screenToWorld(info.pos);
 
     for (const object of scene.objects.toReversed()) {
       if (!(object instanceof LevelObject)) continue;
-      if (this.filter && !this.filter(object)) continue;
+      if (!this.filter(object)) continue;
       if (object.isPointInside(worldPos)) {
         return object;
       }

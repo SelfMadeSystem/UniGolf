@@ -299,9 +299,8 @@ function PolyShapeField({
       levelScene.editManager.currentMode = new SelectObjectMode(
         editManager,
         (obj: LevelObject<any>) => obj instanceof PolyObject,
-        (object: LevelObject<any>) => {
-          // FIXME: types are incorrect
-          onSelected(object as PolyObject, type);
+        object => {
+          onSelected(object, type);
           setPicking(null);
         },
         () => {
@@ -503,9 +502,9 @@ function ObjectIdField({
     const restoreMode = editManager.currentMode;
     const som = new SelectObjectMode(
       editManager,
-      ObjectClass
+      (ObjectClass
         ? (obj: LevelObject<any>) => obj instanceof ObjectClass
-        : null,
+        : () => true) as (obj: LevelObject<any>) => obj is LevelObject<any>,
       object => onChange(object.id),
       () => {
         setIsPicking(false);

@@ -6,7 +6,7 @@ import type { PointerInfo } from '@/render/pointerEvents';
 export class SelectObjectMode implements InteractionMode {
   constructor(
     private editManager: EditManager,
-    public readonly targetClass: typeof LevelObject<any> | null,
+    public readonly filter: ((obj: LevelObject<any>) => boolean) | null,
     private readonly selectCb: (object: LevelObject<any>) => void,
     private readonly exitCb: () => void,
     private readonly restoreMode: InteractionMode,
@@ -47,7 +47,7 @@ export class SelectObjectMode implements InteractionMode {
 
     for (const object of scene.objects.toReversed()) {
       if (!(object instanceof LevelObject)) continue;
-      if (this.targetClass && !(object instanceof this.targetClass)) continue;
+      if (this.filter && !this.filter(object)) continue;
       if (object.isPointInside(worldPos)) {
         return object;
       }

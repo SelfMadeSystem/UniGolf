@@ -298,7 +298,7 @@ function PolyShapeField({
       const restoreMode = editManager.currentMode;
       levelScene.editManager.currentMode = new SelectObjectMode(
         editManager,
-        PolyObject,
+        (obj: LevelObject<any>) => obj instanceof PolyObject,
         (object: LevelObject<any>) => {
           // FIXME: types are incorrect
           onSelected(object as PolyObject, type);
@@ -495,22 +495,17 @@ function ObjectIdField({
 
     const editManager = levelScene.editManager;
 
-    if (
-      editManager.currentMode instanceof SelectObjectMode &&
-      editManager.currentMode.targetClass === ObjectClass
-    ) {
-      editManager.currentMode.cancel();
-      return;
-    }
-
     if (editManager.currentMode instanceof SelectObjectMode) {
       editManager.currentMode.cancel();
+      if (isPicking) return;
     }
 
     const restoreMode = editManager.currentMode;
     const som = new SelectObjectMode(
       editManager,
-      ObjectClass,
+      ObjectClass
+        ? (obj: LevelObject<any>) => obj instanceof ObjectClass
+        : null,
       object => onChange(object.id),
       () => {
         setIsPicking(false);
@@ -523,7 +518,7 @@ function ObjectIdField({
     editManager.overrideMode = true;
 
     setIsPicking(true);
-  }, [ObjectClass, onChange]);
+  }, [ObjectClass, onChange, isPicking]);
 
   return (
     <div className="flex items-center gap-2">

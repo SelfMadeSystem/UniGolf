@@ -486,7 +486,7 @@ function ObjectIdField({
     return () => {
       levelScene.editManager.highlightedObject = null;
     };
-  }, [ObjectClass, isHovered, value]);
+  }, [isHovered, value]);
 
   const startPicker = useCallback(() => {
     const levelScene = getLevelScene();
@@ -527,6 +527,8 @@ function ObjectIdField({
         value={value}
         onChange={e => onChange(e.target.value)}
         onMouseEnter={() => setIsHovered(true)}
+        // stop propagation to prevent EditManager from clearing the highlighted object
+        onPointerMoveCapture={e => e.stopPropagation()}
         onMouseLeave={() => setIsHovered(false)}
       />
       <button

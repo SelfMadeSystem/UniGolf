@@ -298,7 +298,10 @@ function PolyShapeField({
       const restoreMode = editManager.currentMode;
       levelScene.editManager.currentMode = new SelectObjectMode(
         editManager,
-        (obj: LevelObject<any>) => obj instanceof PolyObject,
+        ((obj: LevelObject<any>) =>
+          obj !== object && obj instanceof PolyObject) as (
+          obj: LevelObject<any>,
+        ) => obj is PolyObject,
         object => {
           onSelected(object, type);
           setPicking(null);
@@ -312,7 +315,7 @@ function PolyShapeField({
       setPicking(type);
       editManager.overrideMode = true;
     },
-    [onSelected],
+    [object, onSelected],
   );
 
   return (

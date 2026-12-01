@@ -11,8 +11,14 @@ import z from 'zod';
 
 export const FloorSchema = PolyObjectSchema.extend({
   floorColor: rgbSchema.default('#79b87b'),
-  dragCoefficient: numberSchema.default(defaultLevelConfig.dragCoefficient),
-  frictionForce: numberSchema.default(defaultLevelConfig.frictionForce),
+  dragCoefficient: numberSchema
+    .nonnegative()
+    .default(defaultLevelConfig.dragCoefficient)
+    .meta({ step: 0.01 }),
+  frictionForce: numberSchema
+    .nonnegative()
+    .default(defaultLevelConfig.frictionForce)
+    .meta({ step: 0.01 }),
   floorShape: floorShapeSchema.default([]),
 });
 

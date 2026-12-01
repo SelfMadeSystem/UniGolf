@@ -365,6 +365,7 @@ function FloorShapeField({
   const onConvertHandler = useCallback(() => {
     const floor = object as Floor;
     const poly = floor.getBasePolygons();
+    const prevShape = floor.getData().shape;
     floor.set('shape', 'rectangle');
     const min = poly
       .flat()
@@ -372,7 +373,11 @@ function FloorShapeField({
         (acc, polygon) => acc.min(polygon),
         new Vector2(Infinity, Infinity),
       );
-    onChange(poly.map(polygon => polygon.map(point => point.sub(min))));
+    onChange(
+      poly.map(polygon => polygon.map(point => point.sub(min))),
+      () => floor.set('shape', prevShape),
+      () => floor.set('shape', 'rectangle'),
+    );
   }, [object, onChange]);
 
   return (

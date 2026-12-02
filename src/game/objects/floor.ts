@@ -1,10 +1,11 @@
 import { LAYERS, defaultLevelConfig } from '../levelConfig';
 import { registerLevelObject } from '../levelObjectRegistry';
-import type { LevelObject, PathInfo } from './levelObject';
+import type { PathInfo } from './levelObject';
 import { PolyObject, PolyObjectSchema } from './polyObject';
 import { BatchObjectRenderer } from '@/render/batchObjectRenderer';
 import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
 import { floorShapeSchema, numberSchema, rgbSchema } from '@/utils/data';
+import { calculateScaleFactor } from '@/utils/drawUtils';
 import { path2d } from '@/utils/pathUtils';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
@@ -102,7 +103,7 @@ export class Floor extends PolyObject<typeof FloorSchema> {
     };
   }
 
-  *renderManual({ zoom, visibleArea }: RenderInfo): Iterable<RenderPass> {
+  *renderManual({ dprZoom, visibleArea }: RenderInfo): Iterable<RenderPass> {
     const path = this.getPath();
 
     yield pass(LAYERS.FLOOR, ctx => {
@@ -113,7 +114,7 @@ export class Floor extends PolyObject<typeof FloorSchema> {
       }
 
       if (
-        zoom === 0 ||
+        dprZoom === 0 ||
         this.scale.x === 0 ||
         this.scale.y === 0 ||
         this.floorShapeSize.x === 0 ||
@@ -130,7 +131,7 @@ export class Floor extends PolyObject<typeof FloorSchema> {
         this.data.floorShape,
         this.data.floorColor,
         this.floorShapeSize,
-        zoom * window.devicePixelRatio,
+        dprZoom,
       );
 
       let startY = this.pos.y - this.scale.y / 2;
@@ -151,18 +152,33 @@ export class Floor extends PolyObject<typeof FloorSchema> {
       if (endX > visibleArea.right)
         endX -= Math.ceil((endX - visibleArea.right) / stepX) * stepX - stepX;
 
-      for (let y = startY; y < endY; y += stepY) {
-        for (let x = startX; x < endX; x += stepX) {
-          ctx.drawImage(
-            shapeCanvas,
-            x,
-            y,
-            this.floorShapeSize.x,
-            this.floorShapeSize.y,
-          );
+      const pattern = ctx.createPattern(shapeCanvas, 'repeat');
+      if (pattern) {
+        const scale = calculateScaleFactor(
+          this.floorShapeSize,
+          dprZoom,
+          Floor.MAX_CANVAS_DIM,
+        );
+        pattern.setTransform(
+          new DOMMatrix().translate(...this.getAABB().tl.a).scale(1 / scale),
+        );
+
+        ctx.fillStyle = pattern;
+        ctx.fillRect(startX, startY, endX - startX, endY - startY);
+      } else {
+        // console.warn('Failed to create pattern, falling back to manual tiling');
+        for (let y = startY; y < endY; y += stepY) {
+          for (let x = startX; x < endX; x += stepX) {
+            ctx.drawImage(
+              shapeCanvas,
+              x,
+              y,
+              this.floorShapeSize.x,
+              this.floorShapeSize.y,
+            );
+          }
         }
       }
-
       ctx.restore();
     });
   }
@@ -201,12 +217,7 @@ export class Floor extends PolyObject<typeof FloorSchema> {
   ): HTMLCanvasElement {
     // Quantize to a power of two so continuous zooming reuses a few canvases.
     // Rounding up keeps the image at least as sharp as needed.
-    scale = 2 ** Math.ceil(Math.log2(scale));
-    // Keep canvases at a sane size
-    const maxDim = Math.max(size.x, size.y);
-    if (maxDim * scale > Floor.MAX_CANVAS_DIM) {
-      scale = 2 ** Math.floor(Math.log2(Floor.MAX_CANVAS_DIM / maxDim));
-    }
+    scale = calculateScaleFactor(size, scale, Floor.MAX_CANVAS_DIM);
 
     const key = `${polys}:${color}:${size.s}:${scale}`;
     const cached = Floor.shapeCache.get(key);

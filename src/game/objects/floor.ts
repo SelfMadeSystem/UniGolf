@@ -160,7 +160,13 @@ export class Floor extends PolyObject<typeof FloorSchema> {
           Floor.MAX_CANVAS_DIM,
         );
         pattern.setTransform(
-          new DOMMatrix().translate(...this.getAABB().tl.a).scale(1 / scale),
+          new DOMMatrix()
+            .translate(
+              ...this.pos
+                .mod(this.floorShapeSize)
+                .sub(this.scale.div(2).mod(this.floorShapeSize)).a,
+            )
+            .scale(1 / scale),
         );
 
         ctx.fillStyle = pattern;

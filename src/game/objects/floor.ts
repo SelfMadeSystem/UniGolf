@@ -162,9 +162,12 @@ export class Floor extends PolyObject<typeof FloorSchema> {
         pattern.setTransform(
           new DOMMatrix()
             .translate(
-              ...this.pos
-                .mod(this.floorShapeSize)
-                .sub(this.scale.div(2).mod(this.floorShapeSize)).a,
+              ...this.pos.mod(this.floorShapeSize).sub(
+                this.scale
+                  .map(v => (Math.abs(v) >= 1e10 ? 0 : v))
+                  .div(2)
+                  .mod(this.floorShapeSize),
+              ).a,
             )
             .scale(1 / scale),
         );

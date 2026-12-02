@@ -251,6 +251,10 @@ export class Vector2 implements BBox {
     );
   }
 
+  map(fn: (value: number, axis: 'x' | 'y') => number): Vector2 {
+    return new Vector2(fn(this.x, 'x'), fn(this.y, 'y'));
+  }
+
   clone(): Vector2 {
     return new Vector2(this.x, this.y);
   }

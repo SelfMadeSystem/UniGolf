@@ -134,23 +134,45 @@ export class Floor extends PolyObject<typeof FloorSchema> {
         dprZoom,
       );
 
-      let startY = this.pos.y - this.scale.y / 2;
-      let endY = this.pos.y + this.scale.y / 2;
-      let startX = this.pos.x - this.scale.x / 2;
-      let endX = this.pos.x + this.scale.x / 2;
-      const stepY = this.floorShapeSize.y;
-      const stepX = this.floorShapeSize.x;
+      const getAxisRange = (
+        pos: number,
+        scale: number,
+        minVis: number,
+        maxVis: number,
+        step: number,
+      ): [number, number] => {
+        if (Math.abs(scale) >= 1e10) return [minVis, maxVis];
 
-      // Adjust start and end positions to align with the visible area and step size
-      if (startY < visibleArea.top)
-        startY += Math.ceil((visibleArea.top - startY) / stepY) * stepY - stepY;
-      if (startX < visibleArea.left)
-        startX +=
-          Math.ceil((visibleArea.left - startX) / stepX) * stepX - stepX;
-      if (endY > visibleArea.bottom)
-        endY -= Math.ceil((endY - visibleArea.bottom) / stepY) * stepY - stepY;
-      if (endX > visibleArea.right)
-        endX -= Math.ceil((endX - visibleArea.right) / stepX) * stepX - stepX;
+        let start = pos - scale / 2;
+        let end = pos + scale / 2;
+
+        if (start < minVis) {
+          start += Math.floor((minVis - start) / step) * step;
+        }
+        if (end > maxVis) {
+          end -= Math.floor((end - maxVis) / step) * step;
+        }
+
+        return [start, end];
+      };
+
+      const stepX = this.floorShapeSize.x;
+      const stepY = this.floorShapeSize.y;
+
+      const [startX, endX] = getAxisRange(
+        this.pos.x,
+        this.scale.x,
+        visibleArea.left,
+        visibleArea.right,
+        stepX,
+      );
+      const [startY, endY] = getAxisRange(
+        this.pos.y,
+        this.scale.y,
+        visibleArea.top,
+        visibleArea.bottom,
+        stepY,
+      );
 
       const pattern = ctx.createPattern(shapeCanvas, 'repeat');
       if (pattern) {

@@ -10,7 +10,7 @@ export class EditorGrid implements Drawable {
 
   *render() {
     if (this.gridSize <= 1) return;
-    yield pass(LAYERS.FLOOR, ctx => {
+    yield pass(LAYERS.GRID, ctx => {
       ctx.save();
       ctx.strokeStyle = '#FFFFFF';
       ctx.lineWidth = 0.5;

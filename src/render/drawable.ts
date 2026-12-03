@@ -1,7 +1,8 @@
+import type { LAYERS } from '@/game/levelConfig';
 import type { AABB } from '@/utils/aabb';
 
 export type RenderPass = {
-  layer: number;
+  layer: LAYERS;
   draw: (ctx: CanvasRenderingContext2D) => void;
 };
 
@@ -23,7 +24,7 @@ export interface Drawable {
 }
 
 export function pass(
-  layer: number,
+  layer: LAYERS,
   draw: (ctx: CanvasRenderingContext2D) => void,
 ): RenderPass {
   return { layer, draw };
@@ -35,13 +36,27 @@ export function renderDrawables(
   ctx: CanvasRenderingContext2D,
   passes: RenderPass[] = [],
 ) {
-  const renderPasses: RenderPass[] = [];
+  const renderPasses: RenderPass[][] = [];
+
+  const addPasses = (passes: Iterable<RenderPass>) => {
+    for (const pass of passes) {
+      if (!renderPasses[pass.layer]) {
+        renderPasses[pass.layer] = [];
+      }
+      renderPasses[pass.layer]!.push(pass);
+    }
+  };
+
   for (const drawable of drawables) {
-    renderPasses.push(...drawable.render(info));
+    addPasses(drawable.render(info));
   }
-  renderPasses.push(...passes);
-  renderPasses.sort((a, b) => a.layer - b.layer);
-  for (const pass of renderPasses) {
-    pass.draw(ctx);
+
+  addPasses(passes);
+
+  for (const layerPasses of renderPasses) {
+    if (!layerPasses) continue;
+    for (const pass of layerPasses) {
+      pass.draw(ctx);
+    }
   }
 }

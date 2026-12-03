@@ -1,6 +1,7 @@
 import { EditMenu } from './EditMenu';
 import { EditScene } from '@/scenes/editScene';
 import { MenuScene } from '@/scenes/menuScene';
+import { PlayScene } from '@/scenes/playScene';
 import { $scene, getLevelScene } from '@/scenes/state';
 import { motion } from 'motion/react';
 
@@ -25,7 +26,8 @@ export function PlayMenu() {
           className="cursor-pointer rounded bg-gray-800 px-4 py-2 text-white"
           onClick={() => {
             const levelScene = getLevelScene();
-            if (levelScene) {
+            if (levelScene instanceof PlayScene) {
+              levelScene.runtime.loadInitialState();
               $scene.set(new EditScene(levelScene.level));
             }
           }}
@@ -44,7 +46,7 @@ export function PlayMenu() {
           onClick={() => {
             const levelScene = getLevelScene();
             if (levelScene) {
-              levelScene.popState();
+              levelScene.runtime.popState();
             }
           }}
         >
@@ -55,7 +57,7 @@ export function PlayMenu() {
           onClick={() => {
             const levelScene = getLevelScene();
             if (levelScene) {
-              levelScene.resetState();
+              levelScene.runtime.resetState();
             }
           }}
         >

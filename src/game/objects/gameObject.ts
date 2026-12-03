@@ -117,7 +117,7 @@ export abstract class GameObject<
   }
   tick(): void {}
 
-  delete(fromLevel = false): void {}
+  delete(fromLevel = false, scene?: LevelScene): void {}
 
   sceneReset(scene: LevelScene) {
     this.pos = this.data.position;
@@ -129,7 +129,7 @@ export abstract class GameObject<
     };
   }
 
-  loadState(state: Record<string, unknown>) {
+  loadState(state: Record<string, unknown>, scene?: LevelScene) {
     this.pos = state.pos as Vector2;
   }
 

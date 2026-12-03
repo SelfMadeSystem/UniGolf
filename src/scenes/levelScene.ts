@@ -1,10 +1,9 @@
 import { Scene } from './scene';
-import { getLevelConfig } from './state';
-import { LAYERS, type Level, type LevelState } from '@/game/levelConfig';
-import { LevelObjectCollection } from '@/game/levelObjectCollection';
+import { LAYERS } from '@/game/levelConfig';
+import type { LevelDefinition } from '@/game/levelDefinition';
+import { LevelRuntime } from '@/game/levelRuntime';
 import { LevelObject } from '@/game/objects/levelObject';
 import { Tee } from '@/game/objects/tee';
-import { Water } from '@/game/objects/water';
 import {
   type CanvasRenderInfo,
   type Drawable,
@@ -18,7 +17,7 @@ import { AABB } from '@/utils/aabb';
 import { Vector2 } from '@/utils/vec';
 
 export abstract class LevelScene extends Scene {
-  public objects: LevelObjectCollection = new LevelObjectCollection();
+  public readonly runtime: LevelRuntime;
   public drawables: Drawable[] = [];
   public cameraPos: Vector2 = new Vector2(0, 0);
   public cameraZoom: number = 1;
@@ -28,33 +27,33 @@ export abstract class LevelScene extends Scene {
   private cameraZoomLerpAmount: number = 0.15;
   public tickPointers: PointerInfo<PointerEvent>[] = [];
   public shadowPath: Path2D = new Path2D();
-  public activeTee: Tee | null = null;
   public passes: RenderPass[] = [];
 
-  constructor(public level: Level) {
+  constructor(public readonly level: LevelDefinition) {
     super();
-
-    const { objects } = level;
-
-    this.activeTee =
-      (objects.findLast(
-        a => a instanceof Tee && a.get('active'),
-      ) as Tee | null) ?? null;
-
-    this.objects = new LevelObjectCollection(objects);
-
-    // make sure water's rendering logic is always active, even if there are no water objects in the level
-    this.objects.addType(Water);
+    this.runtime = new LevelRuntime(level, this);
 
     this.passes.push(
       pass(LAYERS.WALL_SHADOW_DRAW, ctx => {
-        const { shadowColor, shadowWidth } = getLevelConfig();
+        const { shadowColor, shadowWidth } = this.level.config;
         ctx.strokeStyle = shadowColor;
         ctx.lineWidth = shadowWidth;
         ctx.lineJoin = 'round';
         ctx.stroke(this.shadowPath);
       }),
     );
+  }
+
+  get objects() {
+    return this.runtime.objects;
+  }
+
+  get activeTee(): Tee | null {
+    return this.runtime.activeTee;
+  }
+
+  set activeTee(tee: Tee | null) {
+    this.runtime.activeTee = tee;
   }
 
   public getVisibleAABB(): AABB {
@@ -266,63 +265,5 @@ export abstract class LevelScene extends Scene {
   moveObjectToBottom(obj: LevelObject<any>): void {
     this.removeObject(obj);
     this.objects.prepend(obj);
-  }
-
-  sceneReset() {
-    for (const obj of this.objects) {
-      obj.sceneReset(this);
-    }
-  }
-
-  loadInitialState() {
-    const state = this.level.stateStack[0];
-    if (!state) throw new Error('No state initialized!');
-    this.loadState(state);
-  }
-
-  getCurrentState(): LevelState {
-    const state: LevelState = new Map();
-
-    for (const obj of this.objects) {
-      state.set(obj, obj.getState(this));
-    }
-
-    return state;
-  }
-
-  saveState() {
-    const state = this.getCurrentState();
-    this.level.stateStack.push(state);
-  }
-
-  loadState(loadState: LevelState) {
-    const state = new Map(loadState);
-    for (const obj of this.objects) {
-      const s = state.get(obj);
-      if (s) {
-        obj.loadState(s);
-        state.delete(obj);
-      } else obj.delete();
-    }
-    for (const [obj, s] of state) {
-      this.addObject(obj);
-      obj.loadState(s);
-    }
-  }
-
-  loadLatestState() {
-    const state = this.level.stateStack.at(-1);
-    if (!state) throw new Error('No state initialized!');
-    this.loadState(state);
-  }
-
-  popState() {
-    if (this.level.stateStack.length > 1) this.level.stateStack.pop();
-    this.loadLatestState();
-  }
-
-  resetState() {
-    this.loadInitialState();
-    this.level.stateStack.length = 1;
   }
 }

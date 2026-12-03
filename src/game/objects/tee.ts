@@ -91,7 +91,7 @@ export class Tee extends LevelObject<typeof TeeSchema> {
     if (scene.activeTee !== this) return;
     if (!this.shot) return;
 
-    scene.loadLatestState();
+    scene.runtime.loadLatestState();
     this.shot = false;
     const newBall = new PlayerBall(
       {
@@ -192,15 +192,17 @@ export class Tee extends LevelObject<typeof TeeSchema> {
     };
   }
 
-  override loadState(state: Record<string, unknown>): void {
+  override loadState(
+    state: Record<string, unknown>,
+    scene = getLevelScene(),
+  ): void {
     super.loadState(state);
     if (state.active) {
-      const scene = getLevelScene();
       this.activate(scene);
       this.focusCamera(false, scene);
     }
     if (this.ball) {
-      this.ball.delete();
+      this.ball.delete(false, scene);
       this.ball = null;
       this.shot = true;
     }

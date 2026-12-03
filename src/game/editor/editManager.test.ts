@@ -15,7 +15,7 @@ const { Ball } = await import('@/game/objects/ball');
 const { $selectedPlaceable } = await import('./state');
 const { SelectObjectMode } = await import('./modes/selectObjectMode');
 const { EditScene } = await import('@/scenes/editScene');
-type Level = import('@/game/levelConfig').Level;
+type LevelDefinition = import('@/game/levelDefinition').LevelDefinition;
 
 afterEach(() => {
   $scene.set(originalScene);
@@ -46,10 +46,9 @@ function pointer(x: number, y: number, eventType: PointerInfo['eventType']) {
 describe('editor hover highlighting', () => {
   test('keeps the place tool active after dragging a newly placed object', () => {
     const otherBall = new Ball({ position: new Vector2(200, 0) });
-    const level: Level = {
+    const level: LevelDefinition = {
       objects: [otherBall],
       config: defaultLevelConfig,
-      stateStack: [],
     };
     const scene = new EditScene(level);
     $scene.set(scene);
@@ -89,10 +88,9 @@ describe('editor hover highlighting', () => {
   test('does not highlight objects in place mode', () => {
     const placedBall = new Ball({ position: new Vector2(0, 0) });
     const hoveredBall = new Ball({ position: new Vector2(100, 0) });
-    const level: Level = {
+    const level: LevelDefinition = {
       objects: [placedBall, hoveredBall],
       config: defaultLevelConfig,
-      stateStack: [],
     };
     const scene = new EditScene(level);
     $scene.set(scene);
@@ -110,10 +108,9 @@ describe('editor hover highlighting', () => {
 
   test('does not highlight objects in pan mode', () => {
     const ball = new Ball({ position: new Vector2(100, 0) });
-    const level: Level = {
+    const level: LevelDefinition = {
       objects: [ball],
       config: defaultLevelConfig,
-      stateStack: [],
     };
     const scene = new EditScene(level);
     $scene.set(scene);
@@ -128,10 +125,9 @@ describe('editor hover highlighting', () => {
 
   test('highlights objects in select mode', () => {
     const ball = new Ball({ position: new Vector2(100, 0) });
-    const level: Level = {
+    const level: LevelDefinition = {
       objects: [ball],
       config: defaultLevelConfig,
-      stateStack: [],
     };
     const scene = new EditScene(level);
     $scene.set(scene);
@@ -146,10 +142,9 @@ describe('editor hover highlighting', () => {
     drag => {
       const selectedBall = new Ball({ position: new Vector2(0, 0) });
       const otherBall = new Ball({ position: new Vector2(200, 0) });
-      const level: Level = {
+      const level: LevelDefinition = {
         objects: [selectedBall, otherBall],
         config: defaultLevelConfig,
-        stateStack: [],
       };
       const scene = new EditScene(level);
       $scene.set(scene);
@@ -170,10 +165,9 @@ describe('editor hover highlighting', () => {
     tool => {
       const ball = new Ball({ position: new Vector2(0, 0) });
       const otherBall = new Ball({ position: new Vector2(200, 0) });
-      const level: Level = {
+      const level: LevelDefinition = {
         objects: [ball, otherBall],
         config: defaultLevelConfig,
-        stateStack: [],
       };
       const scene = new EditScene(level);
       $scene.set(scene);
@@ -221,17 +215,16 @@ describe('editor hover highlighting', () => {
   test('uses the topmost matching object in the object picker', () => {
     const lowerBall = new Ball({ position: new Vector2(0, 0) });
     const upperBall = new Ball({ position: new Vector2(0, 0) });
-    const level: Level = {
+    const level: LevelDefinition = {
       objects: [lowerBall, upperBall],
       config: defaultLevelConfig,
-      stateStack: [],
     };
     const scene = new EditScene(level);
     $scene.set(scene);
     const manager = scene.editManager;
     manager.currentMode = new SelectObjectMode(
       manager,
-      Ball,
+      s => s instanceof Ball,
       () => {},
       () => {},
       manager.selectMode,

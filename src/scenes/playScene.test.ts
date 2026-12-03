@@ -1,4 +1,4 @@
-import type { Level } from '@/game/levelConfig';
+import type { LevelDefinition } from '@/game/levelDefinition';
 import { afterAll, afterEach, describe, expect, test } from 'bun:test';
 
 const originalPath2D = Object.getOwnPropertyDescriptor(globalThis, 'Path2D');
@@ -13,6 +13,8 @@ const { Door } = await import('@/game/objects/door');
 const { MovingWall } = await import('@/game/objects/movingWall');
 const { Tee } = await import('@/game/objects/tee');
 const { defaultLevelConfig } = await import('@/game/levelConfig');
+const { deserializeLevel, serializeLevel } =
+  await import('@/game/levelDefinition');
 const { EditScene } = await import('@/scenes/editScene');
 const { PlayScene } = await import('@/scenes/playScene');
 const { Vector2 } = await import('@/utils/vec');
@@ -37,10 +39,9 @@ describe('play scene checkpoints', () => {
     const wall = new MovingWall({ moveTo: new Vector2(10, 0) });
     const door = new Door({ moveTo: new Vector2(0, 10) });
     const ball = new Ball({ velocity: new Vector2(1, 0) });
-    const level: Level = {
+    const level: LevelDefinition = {
       objects: [tee, wall, door, ball],
       config: defaultLevelConfig,
-      stateStack: [],
     };
     const edit = new EditScene(level);
     $scene.set(edit);
@@ -72,7 +73,7 @@ describe('play scene checkpoints', () => {
     expect(ball.velocity).toEqual(new Vector2(2, 3));
 
     wall.moveTo = new Vector2(1, 1);
-    play.resetState();
+    play.runtime.resetState();
     expect(wall.moveTo).toEqual(new Vector2(30, 40));
     expect(play.activeTee).toBe(tee);
   });
@@ -80,42 +81,116 @@ describe('play scene checkpoints', () => {
   test('captures the active tee of the new scene and preserves later checkpoints', () => {
     const tee = new Tee({ active: true });
     const wall = new MovingWall({ moveTo: new Vector2(10, 0) });
-    const level: Level = {
+    const level: LevelDefinition = {
       objects: [tee, wall, new Ball({}), new Ball({})],
       config: defaultLevelConfig,
-      stateStack: [],
     };
     const play = new PlayScene(level);
     $scene.set(play);
-    expect(level.stateStack[0]?.get(tee)?.active).toBe(true);
+    expect(play.runtime.stateStack[0]?.get(tee)?.active).toBe(true);
 
     wall.moveTo = new Vector2(7, 8);
-    play.saveState();
+    play.runtime.saveState();
     wall.moveTo = new Vector2(1, 2);
-    play.loadLatestState();
+    play.runtime.loadLatestState();
     expect(wall.moveTo).toEqual(new Vector2(7, 8));
-    play.popState();
+    play.runtime.popState();
     expect(wall.moveTo).toEqual(new Vector2(10, 0));
-    expect(level.stateStack).toHaveLength(1);
+    expect(play.runtime.stateStack).toHaveLength(1);
   });
 
-  test('does not replace an existing initial checkpoint when starting play', () => {
+  test('starts each play session with a fresh checkpoint stack', () => {
     const wall = new MovingWall({ moveTo: new Vector2(10, 0) });
-    const level: Level = {
+    const level: LevelDefinition = {
       objects: [wall, new Ball({}), new Ball({}), new Ball({})],
       config: defaultLevelConfig,
-      stateStack: [],
     };
     const firstPlay = new PlayScene(level);
-    const initial = level.stateStack[0];
+    const initial = firstPlay.runtime.stateStack[0];
     wall.moveTo = new Vector2(3, 4);
-    firstPlay.saveState();
+    firstPlay.runtime.saveState();
 
     const secondPlay = new PlayScene(level);
-    expect(level.stateStack).toHaveLength(2);
-    expect(level.stateStack[0]).toBe(initial);
+    expect(firstPlay.runtime.stateStack).toHaveLength(2);
+    expect(secondPlay.runtime.stateStack).toHaveLength(1);
+    expect(secondPlay.runtime.stateStack[0]).not.toBe(initial);
+    expect('stateStack' in level).toBe(false);
     expect(wall.moveTo).toEqual(new Vector2(10, 0));
-    secondPlay.loadLatestState();
-    expect(wall.moveTo).toEqual(new Vector2(3, 4));
+    secondPlay.runtime.loadLatestState();
+    expect(wall.moveTo).toEqual(new Vector2(10, 0));
+  });
+
+  test('restores edited state before returning to the editor', () => {
+    const tee = new Tee({ active: true });
+    const ball = new Ball({ velocity: new Vector2(2, 3) });
+    const level: LevelDefinition = {
+      objects: [tee, ball],
+      config: defaultLevelConfig,
+    };
+    const play = new PlayScene(level);
+    $scene.set(play);
+    ball.velocity = new Vector2(8, 9);
+    play.runtime.saveState();
+    tee.onPointerDown();
+    expect(tee.ball).not.toBeNull();
+    ball.velocity = new Vector2(12, 13);
+
+    play.runtime.loadInitialState();
+    const edit = new EditScene(level);
+    $scene.set(edit);
+
+    expect(ball.velocity).toEqual(new Vector2(2, 3));
+    expect(tee.ball).toBeNull();
+    expect(edit.objects.toArray()).toEqual([tee, ball]);
+  });
+
+  test('restores the owning scene even when another scene is globally active', () => {
+    const tee = new Tee({ active: true });
+    const level: LevelDefinition = {
+      objects: [tee],
+      config: defaultLevelConfig,
+    };
+    const play = new PlayScene(level);
+    const extraBall = new Ball({});
+    play.addObject(extraBall);
+    const otherScene = new EditScene({
+      objects: [],
+      config: defaultLevelConfig,
+    });
+    $scene.set(otherScene);
+
+    play.runtime.loadInitialState();
+
+    expect(play.objects.toArray()).toEqual([tee]);
+    expect(otherScene.objects.size).toBe(0);
+    expect(play.activeTee).toBe(tee);
+    expect(otherScene.activeTee).toBeNull();
+  });
+
+  test('removes all transient objects when restoring a checkpoint', () => {
+    const play = new PlayScene({ objects: [], config: defaultLevelConfig });
+    $scene.set(play);
+    play.addObject(new Ball({}));
+    play.addObject(new Ball({}));
+
+    play.runtime.loadInitialState();
+
+    expect(play.objects.size).toBe(0);
+  });
+
+  test('keeps the saved level format independent of runtime checkpoints', () => {
+    const level: LevelDefinition = {
+      objects: [new Ball({ velocity: new Vector2(2, 3) })],
+      config: { ...defaultLevelConfig, wallHeight: 9 },
+    };
+    const play = new PlayScene(level);
+    play.runtime.saveState();
+
+    const serialized = serializeLevel(level);
+    const loaded = deserializeLevel(serialized);
+
+    expect(Object.keys(serialized).sort()).toEqual(['config', 'objects']);
+    expect(serializeLevel(loaded)).toEqual(serialized);
+    expect('stateStack' in loaded).toBe(false);
   });
 });

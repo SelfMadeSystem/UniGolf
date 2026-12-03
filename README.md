@@ -33,6 +33,12 @@ scene integration in `src/game/physics.ts`. Collision times are fractions of a
 tick. Ball-ball detection currently ignores significant initial overlaps; the
 tests cover this existing limitation as well as normal collision response.
 
+`LevelDefinition` contains the editable objects and level configuration.
+`LevelRuntime` owns the current object collection, active tee, and checkpoint
+stack. Each play session starts with fresh checkpoints. For now the editor and
+runtime still share object instances; returning to the editor restores the
+play session's initial state before reusing them.
+
 ## License
 
 This project is licensed under the GPL-3.0 License. See the [LICENSE](LICENSE) file for details.

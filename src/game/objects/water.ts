@@ -5,6 +5,7 @@ import { PolyObject, PolyObjectSchema } from './polyObject';
 import type { RigidBody } from './rigidBody';
 import { BatchObjectRenderer } from '@/render/batchObjectRenderer';
 import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
+import type { LevelScene } from '@/scenes/levelScene';
 import { getLevelConfig, getLevelScene } from '@/scenes/state';
 import { generatePathsFromPolys } from '@/utils/pathUtils';
 import z from 'zod';
@@ -42,8 +43,8 @@ export class Water extends PolyObject<typeof WaterSchema> {
     Water.draggingWaters.delete(this);
   }
 
-  override delete(fromLevel?: boolean): void {
-    super.delete(fromLevel);
+  override delete(fromLevel?: boolean, scene?: LevelScene): void {
+    super.delete(fromLevel, scene);
     Water.batchRenderer.removeObject(this);
   }
 

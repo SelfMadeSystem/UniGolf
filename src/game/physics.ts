@@ -4,11 +4,11 @@ import {
   polyCollision,
   rigidBodyCollision,
 } from './collisionMath';
+import type { LevelRuntime } from './levelRuntime';
 import { KineticObject } from './objects/kineticObject';
 import type { LevelObject } from './objects/levelObject';
 import { PolyObject } from './objects/polyObject';
 import { RigidBody } from './objects/rigidBody';
-import type { LevelScene } from '@/scenes/levelScene';
 import { Vector2 } from '@/utils/vec';
 
 export {
@@ -101,7 +101,7 @@ function getCollision(
 
 function getLevelCollision(
   body: RigidBody,
-  level: LevelScene,
+  level: LevelRuntime,
 ): ObjectCollision | null {
   let earliestCollision: ObjectCollision | null = null;
   const aabb = body.getMovementAABB();
@@ -190,7 +190,7 @@ export function resolveCollision(collision: ObjectCollision): void {
   }
 }
 
-export function stepPhysics(level: LevelScene): void {
+export function stepPhysics(level: LevelRuntime): void {
   resetPhysicsProperties(level);
 
   let timeRemaining = 1;
@@ -242,7 +242,7 @@ export function stepPhysics(level: LevelScene): void {
   }
 }
 
-function resetPhysicsProperties(level: LevelScene) {
+function resetPhysicsProperties(level: LevelRuntime) {
   for (const obj of level.objects.getByType<RigidBody>(RigidBody)) {
     obj.startTickPos = obj.pos;
     obj.velocityAccum = new Vector2(0, 0);
@@ -253,7 +253,7 @@ function resetPhysicsProperties(level: LevelScene) {
   }
 }
 
-function moveBodies(level: LevelScene, step: number) {
+function moveBodies(level: LevelRuntime, step: number) {
   for (const obj of level.objects.getByType<RigidBody>(RigidBody)) {
     obj.velocityAccum = obj.velocityAccum.add(obj.velocity.mult(step));
     obj.pos = obj.startTickPos.add(obj.velocityAccum);

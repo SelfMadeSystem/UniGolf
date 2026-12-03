@@ -1,5 +1,6 @@
 import { Ball, BallSchema } from './ball';
 import { Tee } from './tee';
+import type { LevelScene } from '@/scenes/levelScene';
 import { getLevelScene } from '@/scenes/state';
 import { Vector2 } from '@/utils/vec';
 import type z from 'zod';
@@ -34,7 +35,7 @@ export class PlayerBall extends Ball {
       if (!tee.isPointInside(this.pos)) continue;
 
       this.setActiveTee(tee);
-      scene.saveState();
+      scene.runtime.saveState();
       this.shouldExist = false;
       break;
     }
@@ -50,8 +51,8 @@ export class PlayerBall extends Ball {
     tee.focusCamera();
   }
 
-  override loadState(state: Record<string, unknown>): void {
-    this.delete(); // TODO: figure out a better way
+  override loadState(state: Record<string, unknown>, scene?: LevelScene): void {
+    this.delete(false, scene); // TODO: figure out a better way
     if (this.tee.ball === this) this.tee.ball = null;
   }
 }

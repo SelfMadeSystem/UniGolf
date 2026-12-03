@@ -1,4 +1,4 @@
-import { deserializeLevel, serializeLevel } from '@/game/levelConfig';
+import { deserializeLevel, serializeLevel } from '@/game/levelDefinition';
 import { EditScene } from '@/scenes/editScene';
 import { PlayScene } from '@/scenes/playScene';
 import { $scene, getLevelScene } from '@/scenes/state';

@@ -4,6 +4,7 @@ import type { PathInfo } from './levelObject';
 import { PolyObject, PolyObjectSchema } from './polyObject';
 import { BatchObjectRenderer } from '@/render/batchObjectRenderer';
 import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
+import type { LevelScene } from '@/scenes/levelScene';
 import { floorShapeSchema, numberSchema, rgbSchema } from '@/utils/data';
 import { calculateScaleFactor } from '@/utils/drawUtils';
 import { path2d } from '@/utils/pathUtils';
@@ -214,8 +215,8 @@ export class Floor extends PolyObject<typeof FloorSchema> {
     });
   }
 
-  override delete(fromLevel?: boolean): void {
-    super.delete(fromLevel);
+  override delete(fromLevel?: boolean, scene?: LevelScene): void {
+    super.delete(fromLevel, scene);
     this.removeFromRenderers();
   }
 

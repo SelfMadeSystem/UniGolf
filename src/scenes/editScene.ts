@@ -3,7 +3,7 @@ import { EditManager } from '@/game/editor/editManager';
 import { EditorGrid } from '@/game/editor/editorGrid';
 import { defaultPlaceable } from '@/game/editor/placeables';
 import { $selectedPlaceable } from '@/game/editor/state';
-import type { Level } from '@/game/levelConfig';
+import type { LevelDefinition } from '@/game/levelDefinition';
 import type { PointerInfo } from '@/render/pointerEvents';
 import { EditMenu } from '@/ui/EditMenu';
 import { Vector2 } from '@/utils/vec';
@@ -19,11 +19,9 @@ export class EditScene extends LevelScene {
     worldAtInitialCentroid: Vector2;
   } | null = null;
 
-  constructor(level: Level) {
+  constructor(level: LevelDefinition) {
     super(level);
-    if (level.stateStack.length > 0) this.loadInitialState();
-    level.stateStack = [];
-    this.sceneReset();
+    this.runtime.resetObjects();
     this.drawables.push(this.editManager);
     this.drawables.push(this.editorGrid);
     $selectedPlaceable.set(defaultPlaceable);

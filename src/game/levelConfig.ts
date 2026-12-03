@@ -1,9 +1,3 @@
-import {
-  deserializeLevelObject,
-  serializeLevelObject,
-  serializedLevelObject,
-} from './levelObjectRegistry';
-import { LevelObject } from './objects/levelObject';
 import { numberSchema, stringSchema } from '@/utils/data';
 import z from 'zod';
 
@@ -52,32 +46,3 @@ export const levelConfigSchema = z.object({
 });
 export const defaultLevelConfig = levelConfigSchema.parse({});
 export type LevelConfig = z.infer<typeof levelConfigSchema>;
-
-export type LevelState = Map<LevelObject<any>, Record<string, unknown>>;
-
-export type Level = {
-  stateStack: LevelState[];
-  objects: LevelObject<any>[];
-  config: LevelConfig;
-};
-
-export const serializedLevelSchema = z.object({
-  objects: z.array(serializedLevelObject),
-  config: levelConfigSchema,
-});
-export type SerializedLevel = z.infer<typeof serializedLevelSchema>;
-
-export function serializeLevel(level: Level): SerializedLevel {
-  return {
-    objects: level.objects.map(obj => serializeLevelObject(obj)),
-    config: level.config,
-  };
-}
-
-export function deserializeLevel(serialized: SerializedLevel): Level {
-  return {
-    stateStack: [],
-    objects: serialized.objects.map(obj => deserializeLevelObject(obj)),
-    config: serialized.config,
-  };
-}

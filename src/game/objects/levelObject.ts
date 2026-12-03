@@ -202,8 +202,7 @@ export abstract class LevelObject<
    */
   abstract editorScale(scale: Vector2): void;
 
-  override delete(fromLevel = false): void {
-    const scene = getLevelScene();
+  override delete(fromLevel = false, scene = getLevelScene()): void {
     if (!scene) return;
     if (fromLevel) {
       scene.removeObjectFromLevel(this);

@@ -3,7 +3,7 @@ import {
   rigidBodyCollision,
   segmentCollision,
 } from '@/game/collisionMath';
-import type { Level } from '@/game/levelConfig';
+import type { LevelDefinition } from '@/game/levelDefinition';
 import { Segment } from '@/utils/line';
 import { Vector2 } from '@/utils/vec';
 import { afterAll, afterEach, describe, expect, test } from 'bun:test';
@@ -121,7 +121,7 @@ describe('continuous collision detection', () => {
 });
 
 describe('physics step', () => {
-  function playScene(objects: Level['objects']) {
+  function playScene(objects: LevelDefinition['objects']) {
     const scene = new PlayScene({
       objects,
       config: {
@@ -129,7 +129,6 @@ describe('physics step', () => {
         dragCoefficient: 1,
         frictionForce: 1e-8,
       },
-      stateStack: [],
     });
     $scene.set(scene);
     return scene;
@@ -144,7 +143,7 @@ describe('physics step', () => {
     const second = new Ball({ position: new Vector2(0, 0), radius: 1 });
     const scene = playScene([first, second]);
 
-    stepPhysics(scene);
+    stepPhysics(scene.runtime);
 
     expect(first.pos.x).toBeCloseTo(-2);
     expect(second.pos.x).toBeCloseTo(7);
@@ -166,7 +165,7 @@ describe('physics step', () => {
     });
     const scene = playScene([first, second]);
 
-    stepPhysics(scene);
+    stepPhysics(scene.runtime);
 
     expect(first.pos.x).toBeCloseTo(-5.5);
     expect(second.pos.x).toBeCloseTo(3.5);
@@ -189,7 +188,7 @@ describe('physics step', () => {
     });
     const scene = playScene([ball, wall]);
 
-    stepPhysics(scene);
+    stepPhysics(scene.runtime);
 
     expect(ball.pos.x).toBeCloseTo(-4);
     expect(ball.velocity.x).toBeCloseTo(-10);
@@ -209,7 +208,7 @@ describe('physics step', () => {
     const scene = playScene([ball, wall]);
     wall.velocity = new Vector2(-2, 0);
 
-    stepPhysics(scene);
+    stepPhysics(scene.runtime);
 
     expect(ball.pos.x).toBeCloseTo(-2);
     expect(ball.velocity.x).toBeCloseTo(-10);
@@ -229,7 +228,7 @@ describe('physics step', () => {
     });
     const scene = playScene([first, second]);
 
-    stepPhysics(scene);
+    stepPhysics(scene.runtime);
 
     expect(first.pos.x).toBeCloseTo(-1);
     expect(second.pos.x).toBeCloseTo(2.9999);
@@ -247,7 +246,7 @@ describe('physics step', () => {
       const scene = playScene([ball]);
       scene.level.config.frictionForce = 2;
 
-      stepPhysics(scene);
+      stepPhysics(scene.runtime);
 
       expect(ball.pos.x).toBeCloseTo(speed);
       expect(ball.velocity.x).toBeCloseTo(Math.max(0, speed - 2));
@@ -262,7 +261,7 @@ describe('physics step', () => {
     const scene = playScene([ball]);
     scene.level.config.frictionForce = 0.35;
 
-    stepPhysics(scene);
+    stepPhysics(scene.runtime);
 
     expect(ball.velocity.x).toBeCloseTo(0.325);
   });

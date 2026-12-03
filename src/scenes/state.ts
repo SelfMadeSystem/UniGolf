@@ -7,6 +7,10 @@ import { atom } from 'nanostores';
 
 export const $scene = atom<Scene>(new EditScene(defaultLevel()));
 
+$scene.listen((scene, previous) => {
+  if (previous && scene !== previous) previous.dispose();
+});
+
 export function getLevelScene(): LevelScene | null {
   const scene = $scene.get();
   if (scene instanceof LevelScene) {

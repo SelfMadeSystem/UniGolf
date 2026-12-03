@@ -4,7 +4,6 @@ import type { PathInfo } from './levelObject';
 import { PolyObject, PolyObjectSchema } from './polyObject';
 import type { RigidBody } from './rigidBody';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
-import { getLevelConfig } from '@/scenes/state';
 import { numberSchema, rgbSchema } from '@/utils/data';
 import z from 'zod';
 
@@ -25,8 +24,8 @@ export class BreakableWall extends PolyObject<typeof WallSchema> {
     return true;
   }
 
-  override getPathInfo(): PathInfo {
-    const { wallHeight, outlineWidth } = getLevelConfig();
+  override getPathInfo(info: RenderInfo): PathInfo {
+    const { wallHeight, outlineWidth } = info.config;
     return {
       heightLayer: LAYERS.WALL_HEIGHT,
       outlineLayer: LAYERS.WALL_OUTLINE,

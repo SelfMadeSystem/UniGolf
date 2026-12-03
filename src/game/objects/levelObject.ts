@@ -4,8 +4,8 @@ import {
   serializeLevelObject,
 } from '../levelObjectRegistry';
 import { GameObject, GameObjectSchema } from './gameObject';
-import { type RenderPass, pass } from '@/render/drawable';
-import { getLevelConfig, getLevelScene } from '@/scenes/state';
+import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
+import { getLevelScene } from '@/scenes/state';
 import { AABB } from '@/utils/aabb';
 import { generatePathsFromPolys } from '@/utils/pathUtils';
 import { Vector2 } from '@/utils/vec';
@@ -31,6 +31,7 @@ export abstract class LevelObject<
 > extends GameObject<SchemaType> {
   static override schema = LevelObjectSchema;
   protected dragging: boolean = false;
+  private readonly dragListeners = new Set<() => void>();
   protected aabbListeners: Set<() => void> = new Set();
 
   public override get pos(): Vector2 {
@@ -65,12 +66,22 @@ export abstract class LevelObject<
 
   startDragging() {
     this.dragging = true;
+    for (const listener of this.dragListeners) listener();
   }
 
   stopDragging() {
     this.dragging = false;
+    for (const listener of this.dragListeners) listener();
   }
 
+  get isDragging(): boolean {
+    return this.dragging;
+  }
+
+  onDragChange(listener: () => void): () => void {
+    this.dragListeners.add(listener);
+    return () => this.dragListeners.delete(listener);
+  }
   abstract getAABB(): AABB;
 
   /**
@@ -83,6 +94,7 @@ export abstract class LevelObject<
   abstract isPointInside(point: Vector2): boolean;
 
   static *renderPaths({
+    info,
     shadowPath,
     heightPath,
     outlinePath,
@@ -96,6 +108,7 @@ export abstract class LevelObject<
     height,
     shadow,
   }: {
+    info: RenderInfo;
     shadowPath?: Path2D;
     heightPath: Path2D;
     outlinePath: Path2D;
@@ -127,18 +140,19 @@ export abstract class LevelObject<
     }
     if (shadow && shadowPath) {
       yield pass(LAYERS.WALL_SHADOW, () => {
-        getLevelScene()!.shadowPath.addPath(shadowPath);
+        info.shadowPath.addPath(shadowPath);
       });
     }
     if (waterWallPath) {
       yield pass(LAYERS.WATER_WALL_FILL, ctx => {
-        ctx.fillStyle = getLevelConfig().waterWallColor;
+        ctx.fillStyle = info.config.waterWallColor;
         ctx.fill(waterWallPath);
       });
     }
   }
 
   static *renderPoints({
+    info,
     polys,
     outlineLayer,
     heightLayer,
@@ -151,6 +165,7 @@ export abstract class LevelObject<
     waterWallHeight,
     debug = false,
   }: {
+    info: RenderInfo;
     polys: Vector2[][];
     debug?: boolean;
   } & PathInfo): Iterable<RenderPass> {
@@ -163,6 +178,7 @@ export abstract class LevelObject<
       );
 
     yield* this.renderPaths({
+      info,
       shadowPath,
       heightPath,
       outlinePath,

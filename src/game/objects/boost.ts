@@ -4,7 +4,6 @@ import type { PathInfo } from './levelObject';
 import { PolyObject, PolyObjectSchema } from './polyObject';
 import type { RigidBody } from './rigidBody';
 import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
-import { getLevelConfig } from '@/scenes/state';
 import { blendColors } from '@/utils/colorUtils';
 import { numberSchema } from '@/utils/data';
 import z from 'zod';
@@ -70,7 +69,7 @@ export class Boost extends PolyObject<typeof BoostSchema> {
     });
   }
 
-  override getPathInfo(): PathInfo {
+  override getPathInfo(info: RenderInfo): PathInfo {
     return {
       heightLayer: 0,
       outlineLayer: LAYERS.FLOOR_OBJECTS_1,
@@ -78,7 +77,7 @@ export class Boost extends PolyObject<typeof BoostSchema> {
       outlineColor: '#00FF00',
       fillColor: blendColors(C1, C2, this.boostTime / BOOST_EFFECT_TIME),
       height: 0,
-      outline: getLevelConfig().outlineWidth,
+      outline: info.config.outlineWidth,
     };
   }
 

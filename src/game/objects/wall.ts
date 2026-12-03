@@ -3,7 +3,6 @@ import { registerLevelObject } from '../levelObjectRegistry';
 import type { PathInfo } from './levelObject';
 import { PolyObject, PolyObjectSchema } from './polyObject';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
-import { getLevelConfig } from '@/scenes/state';
 import { rgbSchema } from '@/utils/data';
 import z from 'zod';
 
@@ -23,8 +22,8 @@ export class Wall extends PolyObject<typeof WallSchema> {
     return this.polyRender(info);
   }
 
-  override getPathInfo(): PathInfo {
-    const { wallHeight, outlineWidth, waterWallHeight } = getLevelConfig();
+  override getPathInfo(info: RenderInfo): PathInfo {
+    const { wallHeight, outlineWidth, waterWallHeight } = info.config;
     return {
       heightLayer: LAYERS.WALL_HEIGHT,
       outlineLayer: LAYERS.WALL_OUTLINE,

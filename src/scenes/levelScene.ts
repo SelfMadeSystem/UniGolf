@@ -1,5 +1,4 @@
 import { Scene } from './scene';
-import { LAYERS } from '@/game/levelConfig';
 import type { LevelDefinition } from '@/game/levelDefinition';
 import { LevelRuntime } from '@/game/levelRuntime';
 import { LevelObject } from '@/game/objects/levelObject';
@@ -8,9 +7,8 @@ import {
   type CanvasRenderInfo,
   type Drawable,
   type RenderPass,
-  pass,
-  renderDrawables,
 } from '@/render/drawable';
+import { LevelRenderer } from '@/render/levelRenderer';
 import type { PointerInfo } from '@/render/pointerEvents';
 import { $renderer } from '@/render/renderer';
 import { AABB } from '@/utils/aabb';
@@ -26,22 +24,12 @@ export abstract class LevelScene extends Scene {
   private cameraLerpAmount: number = 0.15;
   private cameraZoomLerpAmount: number = 0.15;
   public tickPointers: PointerInfo<PointerEvent>[] = [];
-  public shadowPath: Path2D = new Path2D();
+  private levelRenderer: LevelRenderer | null = null;
   public passes: RenderPass[] = [];
 
   constructor(public readonly level: LevelDefinition) {
     super();
     this.runtime = new LevelRuntime(level, this);
-
-    this.passes.push(
-      pass(LAYERS.WALL_SHADOW_DRAW, ctx => {
-        const { shadowColor, shadowWidth } = this.level.config;
-        ctx.strokeStyle = shadowColor;
-        ctx.lineWidth = shadowWidth;
-        ctx.lineJoin = 'round';
-        ctx.stroke(this.shadowPath);
-      }),
-    );
   }
 
   get objects() {
@@ -80,27 +68,32 @@ export abstract class LevelScene extends Scene {
 
     const visibleArea = this.getVisibleAABB();
 
-    this.shadowPath = new Path2D();
-
     ctx.save();
     ctx.scale(this.cameraZoom, this.cameraZoom);
     ctx.translate(-this.cameraPos.x, -this.cameraPos.y);
-    renderDrawables(
-      [
-        ...this.objects.drawableObjects(visibleArea),
-        ...this.objects.drawableStatic(),
-        ...this.drawables,
-      ],
+    // Lazy creation lets a disposed scene rebuild its view if it becomes active again.
+    this.levelRenderer ??= new LevelRenderer(this.objects);
+    this.levelRenderer.render(
       {
         ...info,
         visibleArea,
         zoom: this.cameraZoom,
         dprZoom: this.cameraZoom * window.devicePixelRatio,
+        config: this.level.config,
+        playing: this.playing,
+        activeTee: this.activeTee,
+        shadowPath: new Path2D(),
       },
       ctx,
+      this.drawables,
       this.passes,
     );
     ctx.restore();
+  }
+
+  override dispose(): void {
+    this.levelRenderer?.dispose();
+    this.levelRenderer = null;
   }
 
   override pointermove(info: PointerInfo<PointerEvent>): void {

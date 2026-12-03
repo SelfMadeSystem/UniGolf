@@ -39,6 +39,13 @@ stack. Each play session starts with fresh checkpoints. For now the editor and
 runtime still share object instances; returning to the editor restores the
 play session's initial state before reusing them.
 
+Each level scene lazily owns a `LevelRenderer` with separate floor and water
+batch caches. `RenderInfo` includes level-specific frame data because every
+current drawable is used in a level view. Patterned-floor drawing remains on
+the floor object for now, but its canvas cache belongs to the renderer. Level
+object rendering no longer looks up the active scene; gameplay and scene
+bootstrap still depend on it.
+
 ## License
 
 This project is licensed under the GPL-3.0 License. See the [LICENSE](LICENSE) file for details.

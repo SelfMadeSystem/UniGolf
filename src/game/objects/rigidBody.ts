@@ -75,9 +75,8 @@ export abstract class RigidBody<
     return this.radius * this.mass;
   }
 
-  getRenderPos(t: number): Vector2 {
-    const scene = getLevelScene();
-    return this.prevPos.lerp(this.pos, scene?.playing ? t : 1);
+  getRenderPos(info: RenderInfo): Vector2 {
+    return this.prevPos.lerp(this.pos, info.playing ? info.tickInterp : 1);
   }
 
   getBaseAABB(): AABB {
@@ -227,12 +226,11 @@ export abstract class RigidBody<
       .mult(getLevelConfig().constrainedDragMultiplier);
   }
 
-  override *render({ tickInterp }: RenderInfo): Iterable<RenderPass> {
+  override *render(info: RenderInfo): Iterable<RenderPass> {
+    const { tickInterp } = info;
     const pathInfo = this.getPathInfo();
 
-    const scene = getLevelScene();
-
-    const pos = this.getRenderPos(tickInterp);
+    const pos = this.getRenderPos(info);
 
     let { radius } = this;
     let height = pathInfo.height ?? 0;
@@ -263,6 +261,7 @@ export abstract class RigidBody<
     );
 
     yield* RigidBody.renderPaths({
+      info,
       shadowPath,
       heightPath: undefined as unknown as Path2D,
       fillPath,

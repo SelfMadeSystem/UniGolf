@@ -4,7 +4,6 @@ import type { PathInfo } from './levelObject';
 import { PolyObject, PolyObjectSchema } from './polyObject';
 import type { RigidBody } from './rigidBody';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
-import { getLevelConfig } from '@/scenes/state';
 import { blendColors } from '@/utils/colorUtils';
 import { numberSchema, rgbSchema } from '@/utils/data';
 import z from 'zod';
@@ -39,7 +38,7 @@ export class BouncyWall extends PolyObject<typeof BouncyWallSchema> {
   }
 
   override getPathInfo(info: RenderInfo): PathInfo {
-    const { wallHeight, outlineWidth, waterWallHeight } = getLevelConfig();
+    const { wallHeight, outlineWidth, waterWallHeight } = info.config;
     return {
       heightLayer: LAYERS.WALL_HEIGHT,
       outlineLayer: LAYERS.WALL_OUTLINE,

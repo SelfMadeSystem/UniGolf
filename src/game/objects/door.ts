@@ -5,7 +5,6 @@ import type { PathInfo } from './levelObject';
 import type { RigidBody } from './rigidBody';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
 import type { LevelScene } from '@/scenes/levelScene';
-import { getLevelConfig } from '@/scenes/state';
 import {
   Vec2Schema,
   booleanSchema,
@@ -69,8 +68,8 @@ export class Door extends KineticObject<typeof DoorSchema> {
     return this.polyRender(info);
   }
 
-  override getPathInfo(): PathInfo {
-    const { wallHeight, outlineWidth, waterWallHeight } = getLevelConfig();
+  override getPathInfo(info: RenderInfo): PathInfo {
+    const { wallHeight, outlineWidth, waterWallHeight } = info.config;
     return {
       heightLayer: LAYERS.WALL_HEIGHT,
       outlineLayer: LAYERS.WALL_OUTLINE,

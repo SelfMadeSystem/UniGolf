@@ -43,6 +43,12 @@ export class BatchObjectRenderer<T extends PolyObject<any>> {
     }
   }
 
+  public clear(): void {
+    this.rbushes.clear();
+    this.clusterPathCache.clear();
+    this.objToColor.clear();
+  }
+
   public *getPaths(
     viewport: AABB,
   ): Iterable<[string, Iterable<[Path2D, Vector2[][]]>]> {

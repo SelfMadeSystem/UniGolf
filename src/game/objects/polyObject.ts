@@ -164,6 +164,7 @@ export abstract class PolyObject<
     const polys = this.getRenderPolygons();
     const pathInfo = this.getPathInfo(info);
     yield* PolyObject.renderPoints({
+      info,
       polys,
       ...pathInfo,
       debug: this.data.debug,

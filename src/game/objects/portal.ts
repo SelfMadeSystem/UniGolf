@@ -4,7 +4,7 @@ import { CircleObject, CircleObjectSchema } from './circleObject';
 import type { PathInfo } from './levelObject';
 import type { RigidBody } from './rigidBody';
 import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
-import { getLevelConfig, getLevelScene } from '@/scenes/state';
+import { getLevelScene } from '@/scenes/state';
 import { blendColors } from '@/utils/colorUtils';
 import { numberSchema, objectIdSchema, rgbSchema } from '@/utils/data';
 import z from 'zod';
@@ -44,7 +44,7 @@ export class Portal extends CircleObject<typeof PortalSchema> {
     }
   }
 
-  override getPathInfo(): PathInfo {
+  override getPathInfo(info: RenderInfo): PathInfo {
     return {
       heightLayer: 0,
       outlineLayer: LAYERS.OBJECTS_1,
@@ -52,7 +52,7 @@ export class Portal extends CircleObject<typeof PortalSchema> {
       outlineColor: this.data.portalOutlineColor,
       fillColor: this.data.portalColor,
       height: 0,
-      outline: getLevelConfig().outlineWidth,
+      outline: info.config.outlineWidth,
     };
   }
 

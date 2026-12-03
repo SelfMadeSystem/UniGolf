@@ -1,5 +1,4 @@
 import type { LevelObject } from './objects/levelObject';
-import type { Drawable } from '@/render/drawable';
 import type { AABB } from '@/utils/aabb';
 import { LevelObjectRBush } from '@/utils/spatialUtils';
 import type { BBox } from 'rbush';
@@ -20,6 +19,9 @@ export class LevelObjectCollection implements Iterable<T> {
   private readonly spatialGrid = new LevelObjectRBush<T>();
   private readonly renderSpatialGrid = new LevelObjectRBush<T>();
   private readonly aabbChangeListeners = new Map<T, () => void>();
+  private readonly changeListeners = new Set<
+    (object: T, added: boolean) => void
+  >();
 
   constructor(objects: Iterable<T> = []) {
     this.replace(objects);
@@ -37,17 +39,9 @@ export class LevelObjectCollection implements Iterable<T> {
     return this.renderSpatialGrid.search(aabb);
   }
 
-  drawableStatic(): Iterable<Drawable> {
-    return this.byType
-      .keys()
-      .filter(type => type.hasStaticRender())
-      .map(type => type.staticDrawable());
-  }
-
-  addType(type: tT): void {
-    if (!this.byType.has(type)) {
-      this.byType.set(type, new Set());
-    }
+  onChange(listener: (object: T, added: boolean) => void): () => void {
+    this.changeListeners.add(listener);
+    return () => this.changeListeners.delete(listener);
   }
 
   add(object: T, batch = false): void {
@@ -59,6 +53,7 @@ export class LevelObjectCollection implements Iterable<T> {
     this.items.push(object);
     this.byId.set(object.id, object);
     this.registerByType(object);
+    for (const listener of this.changeListeners) listener(object, true);
     if (batch) return;
     this.spatialGrid.insert(object);
     if (object.hasRender()) {
@@ -79,6 +74,7 @@ export class LevelObjectCollection implements Iterable<T> {
       this.renderSpatialGrid.insert(object);
     }
     this.registerByType(object);
+    for (const listener of this.changeListeners) listener(object, true);
   }
 
   remove(object: T): boolean {
@@ -95,6 +91,7 @@ export class LevelObjectCollection implements Iterable<T> {
     this.spatialGrid.remove(object);
     this.renderSpatialGrid.remove(object);
     this.unregisterByType(object);
+    for (const listener of this.changeListeners) listener(object, false);
     return true;
   }
 
@@ -117,6 +114,7 @@ export class LevelObjectCollection implements Iterable<T> {
   }
 
   clear(): void {
+    const removed = this.items.slice();
     for (const unsubscribe of this.aabbChangeListeners.values()) {
       unsubscribe();
     }
@@ -126,6 +124,9 @@ export class LevelObjectCollection implements Iterable<T> {
     this.byType.clear();
     this.spatialGrid.clear();
     this.renderSpatialGrid.clear();
+    for (const object of removed) {
+      for (const listener of this.changeListeners) listener(object, false);
+    }
   }
 
   toArray(): T[] {

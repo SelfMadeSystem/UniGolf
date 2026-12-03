@@ -2,7 +2,6 @@ import type { LevelDefinition } from './levelDefinition';
 import { LevelObjectCollection } from './levelObjectCollection';
 import type { LevelObject } from './objects/levelObject';
 import { Tee } from './objects/tee';
-import { Water } from './objects/water';
 import { stepPhysics } from './physics';
 import type { LevelScene } from '@/scenes/levelScene';
 
@@ -22,7 +21,6 @@ export class LevelRuntime {
         object => object instanceof Tee && object.get('active'),
       ) as Tee | undefined) ?? null;
     this.objects = new LevelObjectCollection(definition.objects);
-    this.objects.addType(Water);
   }
 
   tick(): void {

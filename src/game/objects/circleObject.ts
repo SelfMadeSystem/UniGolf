@@ -57,10 +57,10 @@ export abstract class CircleObject<
     return this.pos.sub(point).length() <= this.data.radius;
   }
 
-  abstract getPathInfo(): PathInfo;
+  abstract getPathInfo(info: RenderInfo): PathInfo;
 
   override *render(info: RenderInfo): Iterable<RenderPass> {
-    const pathInfo = this.getPathInfo();
+    const pathInfo = this.getPathInfo(info);
 
     const { pos } = this;
 
@@ -97,6 +97,7 @@ export abstract class CircleObject<
     );
 
     yield* CircleObject.renderPaths({
+      info,
       shadowPath,
       heightPath: undefined as unknown as Path2D,
       fillPath,

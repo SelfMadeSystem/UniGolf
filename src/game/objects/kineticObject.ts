@@ -1,7 +1,6 @@
 import { PolyObject, PolyObjectSchema } from './polyObject';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
 import type { LevelScene } from '@/scenes/levelScene';
-import { getLevelScene } from '@/scenes/state';
 import { numberSchema } from '@/utils/data';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
@@ -87,10 +86,9 @@ export abstract class KineticObject<
   }
 
   override polyRender(info: RenderInfo): Iterable<RenderPass> {
-    const scene = getLevelScene();
     this.renderPos = this.prevPos.lerp(
       this.pos,
-      scene?.playing ? info.tickInterp : 1,
+      info.playing ? info.tickInterp : 1,
     );
     return super.polyRender(info);
   }

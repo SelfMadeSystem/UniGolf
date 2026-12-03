@@ -135,8 +135,7 @@ export class Tee extends LevelObject<typeof TeeSchema> {
       this.getAABB().fillRect(ctx);
     });
 
-    const scene = getLevelScene();
-    if (scene && scene.activeTee === this && !this.ball) {
+    if (info.activeTee === this && !this.ball) {
       yield pass(LAYERS.TEE, ctx => {
         ctx.fillStyle = `rgba(0, 0, 0, ${Math.sin(info.tickWithInterp * 0.1) * 0.1 + 0.2})`;
         ctx.beginPath();
@@ -152,7 +151,7 @@ export class Tee extends LevelObject<typeof TeeSchema> {
       ctx.lineWidth = 1;
       ctx.save();
       ctx.translate(...this.driverPos.a);
-      const ballPos = this.ball.getRenderPos(info.tickInterp);
+      const ballPos = this.ball.getRenderPos(info);
       const angle = Math.atan2(
         this.driverPos.y - ballPos.y,
         this.driverPos.x - ballPos.x,

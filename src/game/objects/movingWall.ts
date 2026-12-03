@@ -4,7 +4,6 @@ import { KineticObject, KineticSchema } from './kineticObject';
 import type { PathInfo } from './levelObject';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
 import type { LevelScene } from '@/scenes/levelScene';
-import { getLevelConfig } from '@/scenes/state';
 import { Vec2Schema, numberSchema, rgbSchema } from '@/utils/data';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
@@ -50,8 +49,8 @@ export class MovingWall extends KineticObject<typeof MovingWallSchema> {
     return this.polyRender(info);
   }
 
-  override getPathInfo(): PathInfo {
-    const { wallHeight, outlineWidth, waterWallHeight } = getLevelConfig();
+  override getPathInfo(info: RenderInfo): PathInfo {
+    const { wallHeight, outlineWidth, waterWallHeight } = info.config;
     return {
       heightLayer: LAYERS.WALL_HEIGHT,
       outlineLayer: LAYERS.WALL_OUTLINE,

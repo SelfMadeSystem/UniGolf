@@ -137,21 +137,7 @@ export abstract class GameObject<
     return this.render !== GameObject.prototype.render;
   }
 
-  static staticRender(info: RenderInfo): Iterable<RenderPass> {
-    return [];
-  }
-
   static hasRender(): boolean {
     return this.prototype.render !== GameObject.prototype.render;
-  }
-
-  static hasStaticRender(): boolean {
-    return this.staticRender !== GameObject.staticRender;
-  }
-
-  static staticDrawable(): Drawable {
-    return {
-      render: (info: RenderInfo) => this.staticRender(info),
-    };
   }
 }

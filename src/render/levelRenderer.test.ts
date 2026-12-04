@@ -1,4 +1,14 @@
 import type { RenderInfo } from './drawable';
+import { LevelRenderer } from './levelRenderer';
+import { defaultLevelConfig } from '@/game/levelConfig';
+import { LevelObjectCollection } from '@/game/levelObjectCollection';
+import { Floor } from '@/game/objects/floor';
+import { Wall } from '@/game/objects/wall';
+import { Water } from '@/game/objects/water';
+import { PlayScene } from '@/scenes/playScene';
+import { $scene } from '@/scenes/state';
+import { AABB } from '@/utils/aabb';
+import { Vector2 } from '@/utils/vec';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { initSync } from 'ishape_wasm';
 
@@ -29,18 +39,6 @@ Object.defineProperty(globalThis, 'Path2D', {
   configurable: true,
   value: TestPath,
 });
-
-// Object modules still depend on the scene bootstrap until gameplay is decoupled.
-const { $scene } = await import('@/scenes/state');
-const { LevelRenderer } = await import('./levelRenderer');
-const { LevelObjectCollection } = await import('@/game/levelObjectCollection');
-const { Floor } = await import('@/game/objects/floor');
-const { Water } = await import('@/game/objects/water');
-const { Wall } = await import('@/game/objects/wall');
-const { defaultLevelConfig } = await import('@/game/levelConfig');
-const { AABB } = await import('@/utils/aabb');
-const { Vector2 } = await import('@/utils/vec');
-const { PlayScene } = await import('@/scenes/playScene');
 
 afterAll(() => {
   if (originalPath2D)

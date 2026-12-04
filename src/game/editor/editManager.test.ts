@@ -1,4 +1,10 @@
+import { defaultLevelConfig } from '../levelConfig';
+import { Ball } from '../objects/ball';
+import { SelectObjectMode } from './modes/selectObjectMode';
+import { $selectedPlaceable } from './state';
 import type { PointerInfo } from '@/render/pointerEvents';
+import { EditScene } from '@/scenes/editScene';
+import { $scene } from '@/scenes/state';
 import { Vector2 } from '@/utils/vec';
 import { afterAll, afterEach, describe, expect, test } from 'bun:test';
 
@@ -8,13 +14,7 @@ Object.defineProperty(globalThis, 'Path2D', {
   value: class Path2D {},
 });
 
-const { $scene } = await import('@/scenes/state');
 const originalScene = $scene.get();
-const { defaultLevelConfig } = await import('@/game/levelConfig');
-const { Ball } = await import('@/game/objects/ball');
-const { $selectedPlaceable } = await import('./state');
-const { SelectObjectMode } = await import('./modes/selectObjectMode');
-const { EditScene } = await import('@/scenes/editScene');
 type LevelDefinition = import('@/game/levelDefinition').LevelDefinition;
 
 afterEach(() => {

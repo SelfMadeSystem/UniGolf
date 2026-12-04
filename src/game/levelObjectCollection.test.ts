@@ -1,3 +1,7 @@
+import { LevelObjectCollection } from './levelObjectCollection';
+import { Ball } from './objects/ball';
+import { AABB } from '@/utils/aabb';
+import { Vector2 } from '@/utils/vec';
 import { afterAll, describe, expect, spyOn, test } from 'bun:test';
 
 const originalPath2D = Object.getOwnPropertyDescriptor(globalThis, 'Path2D');
@@ -5,12 +9,6 @@ Object.defineProperty(globalThis, 'Path2D', {
   configurable: true,
   value: class Path2D {},
 });
-
-await import('@/scenes/state');
-const { Ball } = await import('./objects/ball');
-const { LevelObjectCollection } = await import('./levelObjectCollection');
-const { AABB } = await import('@/utils/aabb');
-const { Vector2 } = await import('@/utils/vec');
 
 afterAll(() => {
   if (originalPath2D) {

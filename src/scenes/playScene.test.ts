@@ -1,4 +1,20 @@
-import type { LevelDefinition } from '@/game/levelDefinition';
+import { EditScene } from './editScene';
+import { PlayScene } from './playScene';
+import { $scene } from './state';
+import { defaultLevelConfig } from '@/game/levelConfig';
+import {
+  type LevelDefinition,
+  deserializeLevel,
+  serializeLevel,
+} from '@/game/levelDefinition';
+import { Ball } from '@/game/objects/ball';
+import { BreakableWall } from '@/game/objects/breakableWall';
+import { Door } from '@/game/objects/door';
+import { Hole } from '@/game/objects/hole';
+import { MovingWall } from '@/game/objects/movingWall';
+import { Portal } from '@/game/objects/portal';
+import { Tee } from '@/game/objects/tee';
+import { Vector2 } from '@/utils/vec';
 import { afterAll, afterEach, describe, expect, spyOn, test } from 'bun:test';
 
 const originalPath2D = Object.getOwnPropertyDescriptor(globalThis, 'Path2D');
@@ -6,21 +22,6 @@ Object.defineProperty(globalThis, 'Path2D', {
   configurable: true,
   value: class Path2D {},
 });
-
-const { $scene } = await import('@/scenes/state');
-const { Ball } = await import('@/game/objects/ball');
-const { Door } = await import('@/game/objects/door');
-const { MovingWall } = await import('@/game/objects/movingWall');
-const { Tee } = await import('@/game/objects/tee');
-const { Hole } = await import('@/game/objects/hole');
-const { Portal } = await import('@/game/objects/portal');
-const { BreakableWall } = await import('@/game/objects/breakableWall');
-const { defaultLevelConfig } = await import('@/game/levelConfig');
-const { deserializeLevel, serializeLevel } =
-  await import('@/game/levelDefinition');
-const { EditScene } = await import('@/scenes/editScene');
-const { PlayScene } = await import('@/scenes/playScene');
-const { Vector2 } = await import('@/utils/vec');
 
 const originalScene = $scene.get();
 

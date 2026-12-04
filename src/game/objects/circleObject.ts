@@ -1,6 +1,7 @@
 import { LAYERS } from '../levelConfig';
 import { LevelObject, LevelObjectSchema, type PathInfo } from './levelObject';
 import type { RigidBody } from './rigidBody';
+import type { LevelRuntime } from '@/game/levelRuntime';
 import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
 import { AABB } from '@/utils/aabb';
 import { numberSchema } from '@/utils/data';
@@ -117,7 +118,7 @@ export abstract class CircleObject<
     }
   }
 
-  intersectsRigidBody(rigidBody: RigidBody): boolean {
+  intersectsRigidBody(rigidBody: RigidBody<any>): boolean {
     const radius = this.data.radius + rigidBody.radius;
     return this.pos.distSq(rigidBody.pos) <= radius * radius;
   }
@@ -126,7 +127,7 @@ export abstract class CircleObject<
    * Called when a RigidBody intersects with this PolyObject.
    * @param rigidBody The RigidBody intersecting with this PolyObject.
    */
-  onIntersects(rigidBody: RigidBody): void {}
+  onIntersects(rigidBody: RigidBody<any>, runtime: LevelRuntime): void {}
 
   override editorScale(scale: Vector2): void {
     // @ts-expect-error abstract classes don't work well with generic schemas

@@ -22,5 +22,7 @@ export abstract class Scene implements PointerEventHandler {
 
   render(info: CanvasRenderInfo, ctx: CanvasRenderingContext2D): void {}
 
+  activate(): void {}
+
   dispose(): void {}
 }

@@ -3,6 +3,7 @@ import { registerLevelObject } from '../levelObjectRegistry';
 import type { PathInfo } from './levelObject';
 import { PolyObject, PolyObjectSchema } from './polyObject';
 import type { RigidBody } from './rigidBody';
+import type { LevelRuntime } from '@/game/levelRuntime';
 import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
 import { blendColors } from '@/utils/colorUtils';
 import { numberSchema } from '@/utils/data';
@@ -29,8 +30,8 @@ export class Boost extends PolyObject<typeof BoostSchema> {
     super(options);
   }
 
-  override tick(): void {
-    super.tick();
+  override tick(runtime: LevelRuntime): void {
+    super.tick(runtime);
     if (this.boostTime > 0) {
       this.boostTime--;
     }
@@ -81,22 +82,25 @@ export class Boost extends PolyObject<typeof BoostSchema> {
     };
   }
 
-  override onIntersects(rigidBody: RigidBody): void {
+  override onIntersects(rigidBody: RigidBody<any>): void {
     if (rigidBody.velocity.lenSq() === 0) return;
 
     rigidBody.velocity = rigidBody.velocity.setLength(this.data.speed);
     this.boostTime = BOOST_EFFECT_TIME;
   }
 
-  override getState(): Record<string, unknown> {
+  override getState(runtime: LevelRuntime): Record<string, unknown> {
     return {
-      ...super.getState(),
+      ...super.getState(runtime),
       boostTime: this.boostTime,
     };
   }
 
-  override loadState(state: Record<string, unknown>): void {
-    super.loadState(state);
+  override loadState(
+    state: Record<string, unknown>,
+    runtime: LevelRuntime,
+  ): void {
+    super.loadState(state, runtime);
     this.boostTime = state.boostTime as number;
   }
 }

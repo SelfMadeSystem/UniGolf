@@ -43,8 +43,11 @@ Each level scene lazily owns a `LevelRenderer` with separate floor and water
 batch caches. `RenderInfo` includes level-specific frame data because every
 current drawable is used in a level view. Patterned-floor drawing remains on
 the floor object for now, but its canvas cache belongs to the renderer. Level
-object rendering no longer looks up the active scene; gameplay and scene
-bootstrap still depend on it.
+objects receive their owning runtime for gameplay and checkpoint operations.
+The runtime requests camera focus through a scene-provided callback; delayed
+requests are cancelled on state restoration or scene disposal. The application
+keeps the active scene store for scene switching and supplies scenes to their
+UI through React context.
 
 ## License
 

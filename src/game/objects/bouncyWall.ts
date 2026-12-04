@@ -3,6 +3,7 @@ import { registerLevelObject } from '../levelObjectRegistry';
 import type { PathInfo } from './levelObject';
 import { PolyObject, PolyObjectSchema } from './polyObject';
 import type { RigidBody } from './rigidBody';
+import type { LevelRuntime } from '@/game/levelRuntime';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
 import { blendColors } from '@/utils/colorUtils';
 import { numberSchema, rgbSchema } from '@/utils/data';
@@ -30,8 +31,8 @@ export class BouncyWall extends PolyObject<typeof BouncyWallSchema> {
     return this.polyRender(info);
   }
 
-  override tick(): void {
-    super.tick();
+  override tick(runtime: LevelRuntime): void {
+    super.tick(runtime);
     if (this.boostTime > 0) {
       this.boostTime--;
     }
@@ -56,7 +57,7 @@ export class BouncyWall extends PolyObject<typeof BouncyWallSchema> {
     };
   }
 
-  override onCollision(rigidBody: RigidBody) {
+  override onCollision(rigidBody: RigidBody<any>) {
     if (rigidBody.velocity.length() === 0) return;
 
     this.boostTime = BOOST_EFFECT_TIME;

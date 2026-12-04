@@ -5,7 +5,6 @@ import {
 } from '../levelObjectRegistry';
 import { GameObject, GameObjectSchema } from './gameObject';
 import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
-import { getLevelScene } from '@/scenes/state';
 import { AABB } from '@/utils/aabb';
 import { generatePathsFromPolys } from '@/utils/pathUtils';
 import { Vector2 } from '@/utils/vec';
@@ -217,15 +216,6 @@ export abstract class LevelObject<
    * Scales the object relative to its center by the given scale factor.
    */
   abstract editorScale(scale: Vector2): void;
-
-  override delete(fromLevel = false, scene = getLevelScene()): void {
-    if (!scene) return;
-    if (fromLevel) {
-      scene.removeObjectFromLevel(this);
-    } else {
-      scene.removeObject(this);
-    }
-  }
 
   /**
    * Called when the object is added to a scene or level.

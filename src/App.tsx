@@ -1,10 +1,11 @@
 import './index.css';
 import { CanvasComponent } from './render/canvasComponent';
+import type { Scene } from './scenes/scene';
 import { $scene } from './scenes/state';
 import { FpsChart } from './ui/FpsChart';
+import { SceneContext } from './ui/sceneContext';
 import { useStore } from '@nanostores/react';
-import { AnimatePresence } from 'motion/react';
-import { atom } from 'nanostores';
+import { AnimatePresence, motion } from 'motion/react';
 import { useRef } from 'react';
 
 export function App() {
@@ -26,9 +27,20 @@ export function App() {
         <FpsChart />
       </details>
       <AnimatePresence>
-        <scene.ui key={scene.key} />
+        <SceneUI key={scene.key} scene={scene} />
       </AnimatePresence>
     </>
+  );
+}
+
+function SceneUI({ scene }: { scene: Scene }) {
+  const activeScene = useStore($scene);
+  return (
+    <motion.div exit={{ opacity: 0 }} inert={scene !== activeScene}>
+      <SceneContext.Provider value={scene}>
+        <scene.ui />
+      </SceneContext.Provider>
+    </motion.div>
   );
 }
 

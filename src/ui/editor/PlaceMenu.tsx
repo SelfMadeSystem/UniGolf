@@ -4,6 +4,7 @@ import type {
   PlaceableVariation,
 } from '@/game/editor/placeables';
 import { $selectedPlaceable, setSelectedPlaceable } from '@/game/editor/state';
+import { isCurrentScene, useEditScene } from '@/ui/sceneContext';
 import { Icon } from '@iconify/react';
 import { useStore } from '@nanostores/react';
 
@@ -56,6 +57,7 @@ function PlaceableComponent({
   placeable: Placeable;
   onSelect: () => void;
 }) {
+  const scene = useEditScene();
   const selectedPlaceable = useStore($selectedPlaceable);
   const isSelected = selectedPlaceable === placeable;
 
@@ -65,7 +67,12 @@ function PlaceableComponent({
         isSelected ? 'bg-blue-500 text-white' : 'hover:bg-gray-700/50'
       }`}
       onClick={() => {
+        if (!isCurrentScene(scene)) return;
         setSelectedPlaceable(placeable);
+        scene.editManager.setMode('place');
+        // The editor manager is an external mutable controller.
+        // eslint-disable-next-line react-hooks/immutability
+        scene.editManager.selectedTool = 'place';
         onSelect();
       }}
       title={placeable.name}

@@ -3,8 +3,8 @@ import { registerLevelObject } from '../levelObjectRegistry';
 import { KineticObject, KineticSchema } from './kineticObject';
 import type { PathInfo } from './levelObject';
 import type { RigidBody } from './rigidBody';
+import type { LevelRuntime } from '@/game/levelRuntime';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
-import type { LevelScene } from '@/scenes/levelScene';
 import {
   Vec2Schema,
   booleanSchema,
@@ -41,8 +41,8 @@ export class Door extends KineticObject<typeof DoorSchema> {
     super(options);
   }
 
-  override tick(): void {
-    super.tick();
+  override tick(runtime: LevelRuntime): void {
+    super.tick(runtime);
 
     if (!this.moving) return;
 
@@ -58,7 +58,7 @@ export class Door extends KineticObject<typeof DoorSchema> {
     } else this.setVelocityTowards(this.moveTo, this.speed);
   }
 
-  override onCollision(rigidBody: RigidBody): void {
+  override onCollision(rigidBody: RigidBody<any>): void {
     if (this.data.oneWay && this.hasHit) return;
     if (!this.moving) this.moving = true;
     this.hasHit = true;
@@ -83,9 +83,9 @@ export class Door extends KineticObject<typeof DoorSchema> {
     };
   }
 
-  override getState(): Record<string, unknown> {
+  override getState(runtime: LevelRuntime): Record<string, unknown> {
     return {
-      ...super.getState(),
+      ...super.getState(runtime),
       moving: this.moving,
       moveFrom: this.moveFrom,
       moveTo: this.moveTo,
@@ -93,16 +93,19 @@ export class Door extends KineticObject<typeof DoorSchema> {
     };
   }
 
-  override loadState(state: Record<string, unknown>): void {
-    super.loadState(state);
+  override loadState(
+    state: Record<string, unknown>,
+    runtime: LevelRuntime,
+  ): void {
+    super.loadState(state, runtime);
     this.moving = state.moving as boolean;
     this.moveFrom = state.moveFrom as Vector2;
     this.moveTo = state.moveTo as Vector2;
     this.hasHit = state.hasHit as boolean;
   }
 
-  override sceneReset(scene: LevelScene): void {
-    super.sceneReset(scene);
+  override sceneReset(runtime: LevelRuntime): void {
+    super.sceneReset(runtime);
     this.moving = false;
     this.moveFrom = new Vector2(0, 0);
     this.moveTo = this.data.moveTo;

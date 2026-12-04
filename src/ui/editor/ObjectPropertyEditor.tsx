@@ -6,8 +6,7 @@ import {
   setCopiedObjectProperties,
 } from '@/game/editor/state';
 import { LevelObject } from '@/game/objects/levelObject';
-import { EditScene } from '@/scenes/editScene';
-import { $scene } from '@/scenes/state';
+import { isCurrentScene, useEditScene } from '@/ui/sceneContext';
 import { Vector2 } from '@/utils/vec';
 import { useStore } from '@nanostores/react';
 import { atom } from 'nanostores';
@@ -141,16 +140,18 @@ function PropertyField({
   selected: boolean;
   onToggleSelected: () => void;
 }) {
+  const scene = useEditScene();
   const value = useObjectData(object, fieldKey);
   const FieldComp = getSchemaComponent(fieldSchema);
 
   const handleChange = useCallback(
+    // History entries are owned and mutated by the external editor controller.
+    // eslint-disable-next-line react-hooks/immutability
     (newValue: unknown, undo?: () => void, redo?: () => void) => {
+      if (!isCurrentScene(scene)) return;
       if (fieldSchema.safeParse(newValue).success === false) return;
       const oldValue = object.get(fieldKey as any);
       object.set(fieldKey as any, newValue);
-      const scene = $scene.get();
-      if (!(scene instanceof EditScene)) return;
       const now = Date.now();
       const latestHistory = scene.editManager.history.latest;
       out: if (
@@ -166,6 +167,7 @@ function PropertyField({
           prev.object !== object
         )
           break out;
+        // eslint-disable-next-line react-hooks/immutability
         prev.time = now;
         prev.redo = () => {
           object.set(fieldKey as any, newValue);
@@ -188,7 +190,7 @@ function PropertyField({
       };
       scene.editManager.history.push(state);
     },
-    [fieldSchema, object, fieldKey],
+    [fieldSchema, object, fieldKey, scene],
   );
 
   const copyId = useCallback(async () => {

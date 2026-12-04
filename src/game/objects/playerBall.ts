@@ -1,7 +1,6 @@
 import { Ball, BallSchema } from './ball';
 import { Tee } from './tee';
-import type { LevelScene } from '@/scenes/levelScene';
-import { getLevelScene } from '@/scenes/state';
+import type { LevelRuntime } from '@/game/levelRuntime';
 import { Vector2 } from '@/utils/vec';
 import type z from 'zod';
 
@@ -20,39 +19,39 @@ export class PlayerBall extends Ball {
     super(options);
   }
 
-  override tick(): void {
-    if (this.active) super.tick();
+  override tick(runtime: LevelRuntime): void {
+    if (this.active) super.tick(runtime);
     else this.prevPos = this.pos;
     if (this.inWater) return;
 
-    const scene = getLevelScene();
-    if (!scene) return;
-
-    const objs = scene.objects.queryByBBox(this.getBaseAABB());
+    const objs = runtime.objects.queryByBBox(this.getBaseAABB());
 
     for (const tee of objs) {
       if (!(tee instanceof Tee) || tee === this.tee) continue;
       if (!tee.isPointInside(this.pos)) continue;
 
-      this.setActiveTee(tee);
-      scene.runtime.saveState();
+      this.setActiveTee(tee, runtime);
+      runtime.saveState();
       this.shouldExist = false;
       break;
     }
   }
 
-  setActiveTee(tee: Tee): void {
+  setActiveTee(tee: Tee, runtime: LevelRuntime): void {
     this.pos = tee.pos;
     this.velocity = new Vector2(0, 0);
     this.tee.ball = null;
     this.tee = tee;
     tee.ball = this;
-    tee.activate();
-    tee.focusCamera();
+    runtime.activateTee(tee);
+    runtime.focusTee(tee);
   }
 
-  override loadState(state: Record<string, unknown>, scene?: LevelScene): void {
-    this.delete(false, scene); // TODO: figure out a better way
+  override loadState(
+    state: Record<string, unknown>,
+    runtime: LevelRuntime,
+  ): void {
+    runtime.objects.remove(this);
     if (this.tee.ball === this) this.tee.ball = null;
   }
 }

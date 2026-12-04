@@ -2,10 +2,9 @@ import { LAYERS } from '../levelConfig';
 import { registerLevelObject } from '../levelObjectRegistry';
 import { LevelObject, LevelObjectSchema } from './levelObject';
 import { PlayerBall } from './playerBall';
+import type { LevelRuntime } from '@/game/levelRuntime';
 import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
 import type { PointerInfo } from '@/render/pointerEvents';
-import type { LevelScene } from '@/scenes/levelScene';
-import { getLevelScene } from '@/scenes/state';
 import { AABB } from '@/utils/aabb';
 import {
   Vec2Schema,
@@ -13,7 +12,6 @@ import {
   numberSchema,
   rgbSchema,
 } from '@/utils/data';
-import { clamp } from '@/utils/mathUtils';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
 
@@ -56,14 +54,6 @@ export class Tee extends LevelObject<typeof TeeSchema> {
 
   constructor(options: z.input<typeof TeeSchema>) {
     super(options);
-    this.on('active', v => {
-      if (!v) return;
-      const scene = getLevelScene();
-      if (!scene) return;
-      if (scene.activeTee === this) return;
-      scene.activeTee?.set('active', false);
-      this.activate(scene);
-    });
   }
 
   override getAABB(): AABB {
@@ -85,13 +75,11 @@ export class Tee extends LevelObject<typeof TeeSchema> {
     return this.getAABB().containsPoint(point);
   }
 
-  onPointerDown() {
-    const scene = getLevelScene();
-    if (!scene) return;
-    if (scene.activeTee !== this) return;
+  onPointerDown(runtime: LevelRuntime) {
+    if (runtime.activeTee !== this) return;
     if (!this.shot) return;
 
-    scene.runtime.loadLatestState();
+    runtime.loadLatestState();
     this.shot = false;
     const newBall = new PlayerBall(
       {
@@ -102,15 +90,13 @@ export class Tee extends LevelObject<typeof TeeSchema> {
       this,
       this.data.ballActive,
     );
-    scene.addObject(newBall);
+    runtime.objects.add(newBall);
     this.ball = newBall;
   }
 
-  onPointerMove(event: PointerInfo<PointerEvent>) {
-    const scene = getLevelScene();
-    if (!scene) return;
+  onPointerMove(event: PointerInfo<PointerEvent>, worldPos: Vector2) {
     if (this.shot || !event.leftButton) return;
-    this.driverPos = scene.screenToWorld(event.pos);
+    this.driverPos = worldPos;
   }
 
   onPointerUp() {
@@ -184,24 +170,26 @@ export class Tee extends LevelObject<typeof TeeSchema> {
     });
   }
 
-  override getState(scene = getLevelScene()): Record<string, unknown> {
+  override getState(runtime: LevelRuntime): Record<string, unknown> {
     return {
-      ...super.getState(),
-      active: scene?.activeTee === this,
+      ...super.getState(runtime),
+      active: runtime.activeTee === this,
     };
   }
 
   override loadState(
     state: Record<string, unknown>,
-    scene = getLevelScene(),
+    runtime: LevelRuntime,
   ): void {
-    super.loadState(state);
+    super.loadState(state, runtime);
     if (state.active) {
-      this.activate(scene);
-      this.focusCamera(false, scene);
+      runtime.activateTee(this);
+      runtime.focusTee(this);
     }
     if (this.ball) {
-      this.ball.delete(false, scene);
+      if (runtime.objects.getById(this.ball.id) === this.ball) {
+        runtime.objects.remove(this.ball);
+      }
       this.ball = null;
       this.shot = true;
     }
@@ -213,22 +201,12 @@ export class Tee extends LevelObject<typeof TeeSchema> {
     return dupe;
   }
 
-  // override reset(scene: LevelScene): void {
-  //   super.reset(scene);
-  //   if (this.ball) {
-  //     this.ball.delete();
-  //     this.ball = null;
-  //   }
-  //   this.driverPos = null;
-  //   this.shot = true;
-  // }
-
-  override sceneReset(scene: LevelScene): void {
+  override sceneReset(runtime: LevelRuntime): void {
     if (this.get('active')) {
-      this.activate(scene);
-      this.focusCamera(true, scene);
+      runtime.activateTee(this);
+      runtime.focusTee(this, true);
     }
-    super.sceneReset(scene);
+    super.sceneReset(runtime);
   }
 
   customCamera(): boolean {
@@ -236,36 +214,6 @@ export class Tee extends LevelObject<typeof TeeSchema> {
       !this.data.cameraBr.equals(new Vector2(0)) ||
       !this.data.cameraTl.equals(new Vector2(0))
     );
-  }
-
-  focusCamera(forceCamera = false, scene = getLevelScene()): void {
-    if (!scene) return;
-    const zoom = clamp(
-      this.customCamera()
-        ? scene.getNecessaryZoom(
-            this.data.cameraBr,
-            this.data.cameraTl,
-            this.data.cameraPadding,
-          )
-        : 1,
-      this.data.cameraMinZoom,
-      this.data.cameraMaxZoom,
-    );
-    const center = this.customCamera()
-      ? this.data.cameraBr.avg(this.data.cameraTl)
-      : this.pos;
-    if (forceCamera) {
-      scene.snapCameraTo(center);
-      scene.snapCameraZoomTo(zoom);
-    } else {
-      scene.moveCameraTo(center);
-      scene.zoomCameraTo(zoom);
-    }
-  }
-
-  activate(scene = getLevelScene()): void {
-    if (!scene) return;
-    scene.activeTee = this;
   }
 
   override editorScale(scale: Vector2): void {

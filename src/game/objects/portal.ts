@@ -3,8 +3,8 @@ import { registerLevelObject } from '../levelObjectRegistry';
 import { CircleObject, CircleObjectSchema } from './circleObject';
 import type { PathInfo } from './levelObject';
 import type { RigidBody } from './rigidBody';
+import type { LevelRuntime } from '@/game/levelRuntime';
 import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
-import { getLevelScene } from '@/scenes/state';
 import { blendColors } from '@/utils/colorUtils';
 import { numberSchema, objectIdSchema, rgbSchema } from '@/utils/data';
 import z from 'zod';
@@ -32,8 +32,8 @@ export class Portal extends CircleObject<typeof PortalSchema> {
     return false;
   }
 
-  override tick(): void {
-    super.tick();
+  override tick(runtime: LevelRuntime): void {
+    super.tick(runtime);
     if (this.effectTime > 0) {
       this.effectTime--;
     }
@@ -97,18 +97,15 @@ export class Portal extends CircleObject<typeof PortalSchema> {
     });
   }
 
-  override intersectsRigidBody(rigidBody: RigidBody): boolean {
+  override intersectsRigidBody(rigidBody: RigidBody<any>): boolean {
     if (rigidBody.radius > this.radius) return false;
     return super.intersectsRigidBody(rigidBody);
   }
 
-  private getPairedPortal(): Portal | null {
+  private getPairedPortal(runtime: LevelRuntime): Portal | null {
     if (!this.data.pairedPortalId) return null;
 
-    const scene = getLevelScene();
-    if (!scene) return null;
-
-    const pairedObject = scene.objects.getById(this.data.pairedPortalId);
+    const pairedObject = runtime.objects.getById(this.data.pairedPortalId);
     if (!pairedObject || !(pairedObject instanceof Portal)) {
       console.warn(
         `Portal ${this.id} has invalid paired portal id ${this.data.pairedPortalId}`,
@@ -119,14 +116,17 @@ export class Portal extends CircleObject<typeof PortalSchema> {
     return pairedObject;
   }
 
-  override onIntersects(rigidBody: RigidBody): void {
+  override onIntersects(
+    rigidBody: RigidBody<any>,
+    runtime: LevelRuntime,
+  ): void {
     if (
       rigidBody.velocity.length() === 0 ||
       this.teleportedBodies.has(rigidBody)
     )
       return;
 
-    const pairedPortal = this.getPairedPortal();
+    const pairedPortal = this.getPairedPortal(runtime);
     if (!pairedPortal) return;
 
     // Teleport the rigid body to the paired portal
@@ -140,16 +140,19 @@ export class Portal extends CircleObject<typeof PortalSchema> {
     pairedPortal.teleportedBodies.add(rigidBody);
   }
 
-  override getState(): Record<string, unknown> {
+  override getState(runtime: LevelRuntime): Record<string, unknown> {
     return {
-      ...super.getState(),
+      ...super.getState(runtime),
       effectTime: this.effectTime,
       teleportedBodies: new Set(this.teleportedBodies),
     };
   }
 
-  override loadState(state: Record<string, unknown>): void {
-    super.loadState(state);
+  override loadState(
+    state: Record<string, unknown>,
+    runtime: LevelRuntime,
+  ): void {
+    super.loadState(state, runtime);
     this.effectTime = state.effectTime as number;
     this.teleportedBodies = state.teleportedBodies as Set<RigidBody>;
   }

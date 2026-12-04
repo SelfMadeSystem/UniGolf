@@ -12,6 +12,7 @@ import { LevelRenderer } from '@/render/levelRenderer';
 import type { PointerInfo } from '@/render/pointerEvents';
 import { $renderer } from '@/render/renderer';
 import { AABB } from '@/utils/aabb';
+import { clamp } from '@/utils/mathUtils';
 import { Vector2 } from '@/utils/vec';
 
 export abstract class LevelScene extends Scene {
@@ -29,7 +30,9 @@ export abstract class LevelScene extends Scene {
 
   constructor(public readonly level: LevelDefinition) {
     super();
-    this.runtime = new LevelRuntime(level, this);
+    this.runtime = new LevelRuntime(level, (tee, immediate) =>
+      this.focusTeeCamera(tee, immediate),
+    );
   }
 
   get objects() {
@@ -92,13 +95,14 @@ export abstract class LevelScene extends Scene {
   }
 
   override dispose(): void {
+    this.runtime.dispose();
     this.levelRenderer?.dispose();
     this.levelRenderer = null;
   }
 
   override pointermove(info: PointerInfo<PointerEvent>): void {
     this.tickPointers.push(info);
-    this.activeTee?.onPointerMove(info);
+    this.activeTee?.onPointerMove(info, this.screenToWorld(info.pos));
   }
 
   override pointerup(info: PointerInfo<PointerEvent>): void {
@@ -108,7 +112,32 @@ export abstract class LevelScene extends Scene {
 
   override pointerdown(info: PointerInfo<PointerEvent>): void {
     this.tickPointers.push(info);
-    this.activeTee?.onPointerDown();
+    this.activeTee?.onPointerDown(this.runtime);
+  }
+
+  private focusTeeCamera(tee: Tee, immediate: boolean): void {
+    const data = tee.getData();
+    const zoom = clamp(
+      tee.customCamera()
+        ? this.getNecessaryZoom(
+            data.cameraBr,
+            data.cameraTl,
+            data.cameraPadding,
+          )
+        : 1,
+      data.cameraMinZoom,
+      data.cameraMaxZoom,
+    );
+    const center = tee.customCamera()
+      ? data.cameraBr.avg(data.cameraTl)
+      : tee.pos;
+    if (immediate) {
+      this.snapCameraTo(center);
+      this.snapCameraZoomTo(zoom);
+    } else {
+      this.moveCameraTo(center);
+      this.zoomCameraTo(zoom);
+    }
   }
 
   /**
@@ -214,18 +243,6 @@ export abstract class LevelScene extends Scene {
       if (obj.isPointInside(worldPos)) return obj;
     }
     return null;
-  }
-
-  getObjectsAtPoint(point: Vector2): LevelObject<any>[] {
-    const objects: LevelObject<any>[] = [];
-
-    for (const obj of this.objects.queryByBBox(point)) {
-      if (obj.isPointInside(point)) {
-        objects.push(obj);
-      }
-    }
-
-    return objects;
   }
 
   removeObject(obj: LevelObject<any>): void {

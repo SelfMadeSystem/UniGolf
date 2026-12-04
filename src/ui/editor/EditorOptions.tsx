@@ -1,20 +1,18 @@
-import { EditScene } from '@/scenes/editScene';
-import { getLevelScene } from '@/scenes/state';
+import { isCurrentScene, useEditScene } from '@/ui/sceneContext';
 import { useState } from 'react';
 
 const GRID_SIZE_OPTIONS = [1, 12.5, 25, 50, 100] as const;
 
 export function EditorOptions() {
-  const levelScene = getLevelScene();
-  const initialGridSize =
-    levelScene instanceof EditScene ? levelScene.editorGrid.gridSize : 25;
+  const levelScene = useEditScene();
+  const initialGridSize = levelScene.editorGrid.gridSize;
   const [gridSize, setGridSize] = useState(initialGridSize);
 
   const handleGridSizeChange = (value: number) => {
-    const scene = getLevelScene();
-    if (!(scene instanceof EditScene)) return;
-
-    scene.editorGrid.gridSize = value;
+    if (!isCurrentScene(levelScene)) return;
+    // The grid belongs to the external scene controller.
+    // eslint-disable-next-line react-hooks/immutability
+    levelScene.editorGrid.gridSize = value;
     setGridSize(value);
   };
 

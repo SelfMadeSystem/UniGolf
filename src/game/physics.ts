@@ -152,7 +152,10 @@ export function resolveRigidCollision(collision: RigidCollision): void {
   objectB.velocity = objectB.velocity.add(impulse.div(objectB.totalMass));
 }
 
-export function resolvePolyCollision(collision: PolyCollision): void {
+export function resolvePolyCollision(
+  collision: PolyCollision,
+  runtime: LevelRuntime,
+): void {
   const { body, normal, object } = collision;
   const velAlongNormal = body.velocity.dot(normal);
   if (velAlongNormal > 0) return;
@@ -160,10 +163,13 @@ export function resolvePolyCollision(collision: PolyCollision): void {
   body.velocity = body.velocity.sub(
     normal.mult((1 + object.bounciness) * velAlongNormal),
   );
-  if (!body.getConstraint()) object.onCollision(body);
+  if (!body.getConstraint()) object.onCollision(body, runtime);
 }
 
-export function resolveKineticCollision(collision: KineticCollision): void {
+export function resolveKineticCollision(
+  collision: KineticCollision,
+  runtime: LevelRuntime,
+): void {
   const { body, normal, object } = collision;
   const vRelBefore = body.velocity.sub(object.velocity);
   const velAlongNormal = vRelBefore.dot(normal);
@@ -173,19 +179,22 @@ export function resolveKineticCollision(collision: KineticCollision): void {
     normal.mult((1 + object.bounciness) * velAlongNormal),
   );
   body.velocity = vRelAfter.add(object.velocity);
-  if (!body.getConstraint()) object.onCollision(body);
+  if (!body.getConstraint()) object.onCollision(body, runtime);
 }
 
-export function resolveCollision(collision: ObjectCollision): void {
+export function resolveCollision(
+  collision: ObjectCollision,
+  runtime: LevelRuntime,
+): void {
   switch (collision.kind) {
     case 'rigid':
       resolveRigidCollision(collision);
       break;
     case 'poly':
-      resolvePolyCollision(collision);
+      resolvePolyCollision(collision, runtime);
       break;
     case 'kinetic':
-      resolveKineticCollision(collision);
+      resolveKineticCollision(collision, runtime);
       break;
   }
 }
@@ -227,7 +236,7 @@ export function stepPhysics(level: LevelRuntime): void {
     moveBodies(level, step);
 
     // Resolve the collision
-    resolveCollision(earliestCollision);
+    resolveCollision(earliestCollision, level);
 
     timeRemaining -= step;
 
@@ -238,7 +247,7 @@ export function stepPhysics(level: LevelRuntime): void {
   }
 
   for (const obj of level.objects.getByType<RigidBody>(RigidBody)) {
-    obj.postPhysics();
+    obj.postPhysics(level);
   }
 }
 

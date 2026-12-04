@@ -112,7 +112,7 @@ export class PlaceMode implements InteractionMode {
         this.editManager.selectObject(newObj, false);
       },
       undo: () => {
-        newObj.delete(true);
+        scene.removeObjectFromLevel(newObj);
         this.editManager.clearSelection();
       },
     });
@@ -177,7 +177,7 @@ export class PlaceMode implements InteractionMode {
         this.editManager.selectObject(newObj, false);
       },
       undo: () => {
-        newObj.delete(true);
+        scene.removeObjectFromLevel(newObj);
         this.editManager.clearSelection();
       },
     });

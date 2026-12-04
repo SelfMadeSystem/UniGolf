@@ -1,25 +1,26 @@
 import { deserializeLevel, serializeLevel } from '@/game/levelDefinition';
 import { EditScene } from '@/scenes/editScene';
 import { PlayScene } from '@/scenes/playScene';
-import { $scene, getLevelScene } from '@/scenes/state';
+import { $scene } from '@/scenes/state';
+import { isCurrentScene, useEditScene } from '@/ui/sceneContext';
 import { Icon } from '@iconify/react';
 
 export function LevelControls() {
+  const levelScene = useEditScene();
   const handlePlay = () => {
-    const levelScene = getLevelScene();
-    if (!levelScene) return;
+    if (!isCurrentScene(levelScene)) return;
     $scene.set(new PlayScene(levelScene.level));
   };
 
   const handleSave = () => {
-    const levelScene = getLevelScene();
-    if (!levelScene) return;
+    if (!isCurrentScene(levelScene)) return;
     const serialized = serializeLevel(levelScene.level);
     localStorage.setItem('savedLevel', JSON.stringify(serialized));
     alert('Level saved!');
   };
 
   const handleLoad = () => {
+    if (!isCurrentScene(levelScene)) return;
     const saved = localStorage.getItem('savedLevel');
     if (!saved) {
       alert('No saved level found');

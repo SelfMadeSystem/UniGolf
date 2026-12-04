@@ -11,8 +11,7 @@ import type { Floor } from '@/game/objects/floor';
 import type { LevelObject } from '@/game/objects/levelObject';
 import { PolyObject } from '@/game/objects/polyObject';
 import { pass } from '@/render/drawable';
-import { EditScene } from '@/scenes/editScene';
-import { getLevelScene } from '@/scenes/state';
+import { isCurrentScene, useEditScene } from '@/ui/sceneContext';
 import {
   NormalVec2Schema,
   Vec2Schema,
@@ -39,6 +38,7 @@ function Vec2Field({
   schema,
   object,
 }: FieldComponentProps<Vector2>) {
+  const levelScene = useEditScene();
   const meta = schema.meta?.();
   const showPicker = meta?.showInEditor === true;
   const relativeTo = meta?.relativeTo as string | undefined;
@@ -59,8 +59,7 @@ function Vec2Field({
   useEffect(() => {
     if (!isHovered) return;
 
-    const levelScene = getLevelScene();
-    if (!(levelScene instanceof EditScene)) return;
+    if (!isCurrentScene(levelScene)) return;
 
     const vec = value
       .mult(multiplier)
@@ -82,11 +81,10 @@ function Vec2Field({
     return () => {
       levelScene.editManager.specialDrawables.delete('Vec2FieldPreview');
     };
-  }, [isHovered, multiplier, object, relativeTo, value]);
+  }, [isHovered, multiplier, object, relativeTo, value, levelScene]);
 
   const startPicker = useCallback(() => {
-    const levelScene = getLevelScene();
-    if (!(levelScene instanceof EditScene)) return;
+    if (!isCurrentScene(levelScene)) return;
 
     const editManager = levelScene.editManager;
     const restoreMode = editManager.currentMode;
@@ -110,10 +108,12 @@ function Vec2Field({
       restoreMode,
     );
 
+    // The manager is an external mutable editor controller.
+    // eslint-disable-next-line react-hooks/immutability
     editManager.currentMode = mode;
     editManager.overrideMode = true;
     setIsPicking(true);
-  }, [value, multiplier, object, relativeTo, onChange]);
+  }, [value, multiplier, object, relativeTo, onChange, levelScene]);
 
   if (!showPicker)
     return (
@@ -230,10 +230,12 @@ function PolyShapeField({
   onChange,
   object,
 }: FieldComponentProps<z.infer<typeof polyShapeSchema>>) {
+  const levelScene = useEditScene();
   const [picking, setPicking] = useState<'union' | 'exclude' | null>(null);
 
   const onSelected = useCallback(
     (objectB: PolyObject, type: 'union' | 'exclude') => {
+      if (!isCurrentScene(levelScene)) return;
       const objectA = object as PolyObject;
       const polyA = objectA.getPhysicsPolygons();
       const polyB = objectB.getPhysicsPolygons();
@@ -258,20 +260,20 @@ function PolyShapeField({
       objectA.set('position', pos);
       objectA.set('scale', scale);
       objectA.set('rotation', 0);
-      objectB.delete(true);
+      levelScene.removeObjectFromLevel(objectB);
 
       const undo = () => {
         objectA.set('position', ogPos);
         objectA.set('scale', ogScale);
         objectA.set('rotation', ogRot);
-        getLevelScene()?.addObjectToLevel(objectB);
+        levelScene.addObjectToLevel(objectB);
       };
 
       const redo = () => {
         objectA.set('position', pos);
         objectA.set('scale', scale);
         objectA.set('rotation', 0);
-        objectB.delete(true);
+        levelScene.removeObjectFromLevel(objectB);
       };
 
       onChange(
@@ -280,13 +282,12 @@ function PolyShapeField({
         redo,
       );
     },
-    [object, onChange],
+    [object, onChange, levelScene],
   );
 
   const startPicker = useCallback(
     (type: 'union' | 'exclude') => {
-      const levelScene = getLevelScene();
-      if (!(levelScene instanceof EditScene)) return;
+      if (!isCurrentScene(levelScene)) return;
 
       const editManager = levelScene.editManager;
       if (editManager.currentMode instanceof SelectObjectMode) {
@@ -296,6 +297,8 @@ function PolyShapeField({
       }
 
       const restoreMode = editManager.currentMode;
+      // The manager is an external mutable editor controller.
+      // eslint-disable-next-line react-hooks/immutability
       levelScene.editManager.currentMode = new SelectObjectMode(
         editManager,
         ((obj: LevelObject<any>) =>
@@ -315,7 +318,7 @@ function PolyShapeField({
       setPicking(type);
       editManager.overrideMode = true;
     },
-    [object, onSelected],
+    [object, onSelected, levelScene],
   );
 
   return (
@@ -474,6 +477,7 @@ function ObjectIdField({
   onChange,
   schema,
 }: FieldComponentProps<string>) {
+  const levelScene = useEditScene();
   const meta = schema.meta();
   const ofType = meta?.ofType;
   const ObjectClass =
@@ -484,21 +488,21 @@ function ObjectIdField({
   useEffect(() => {
     if (!isHovered) return;
 
-    const levelScene = getLevelScene();
-    if (!(levelScene instanceof EditScene)) return;
+    if (!isCurrentScene(levelScene)) return;
 
     const object = levelScene.objects.getById(value);
     if (!object) return;
+    // The manager is an external mutable editor controller.
+    // eslint-disable-next-line react-hooks/immutability
     levelScene.editManager.highlightedObject = object as LevelObject<any>;
 
     return () => {
       levelScene.editManager.highlightedObject = null;
     };
-  }, [isHovered, value]);
+  }, [isHovered, value, levelScene]);
 
   const startPicker = useCallback(() => {
-    const levelScene = getLevelScene();
-    if (!(levelScene instanceof EditScene)) return;
+    if (!isCurrentScene(levelScene)) return;
 
     const editManager = levelScene.editManager;
 
@@ -521,11 +525,13 @@ function ObjectIdField({
       restoreMode,
     );
 
+    // The manager is an external mutable editor controller.
+    // eslint-disable-next-line react-hooks/immutability
     editManager.currentMode = som;
     editManager.overrideMode = true;
 
     setIsPicking(true);
-  }, [ObjectClass, onChange, isPicking]);
+  }, [ObjectClass, onChange, isPicking, levelScene]);
 
   return (
     <div className="flex items-center gap-2">

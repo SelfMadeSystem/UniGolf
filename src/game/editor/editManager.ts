@@ -439,14 +439,14 @@ export class EditManager implements Drawable, PointerEventHandler {
   public deleteSelectedObjects() {
     const selected = this.selectedObjects;
     for (const obj of this.selectedObjectsInternal) {
-      obj.delete(true);
+      this.scene.removeObjectFromLevel(obj);
     }
     this.clearSelection();
     this.history.push({
       name: 'Deleted',
       redo: () => {
         for (const s of selected) {
-          s.delete(true);
+          this.scene.removeObjectFromLevel(s);
         }
         this.clearSelection();
       },

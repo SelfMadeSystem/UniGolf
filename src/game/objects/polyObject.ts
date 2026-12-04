@@ -1,5 +1,6 @@
 import { LevelObject, LevelObjectSchema, type PathInfo } from './levelObject';
 import type { RigidBody } from './rigidBody';
+import type { LevelRuntime } from '@/game/levelRuntime';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
 import { AABB } from '@/utils/aabb';
 import {
@@ -257,20 +258,20 @@ export abstract class PolyObject<
   /**
    * Called when a RigidBody collides with this PolyObject.
    */
-  onCollision(rigidBody: RigidBody) {}
+  onCollision(rigidBody: RigidBody<any>, runtime: LevelRuntime) {}
 
   /**
    * Called when a RigidBody intersects with this PolyObject.
    * @param rigidBody The RigidBody intersecting with this PolyObject.
    */
-  onIntersects(rigidBody: RigidBody): void {}
+  onIntersects(rigidBody: RigidBody<any>, runtime: LevelRuntime): void {}
 
   /**
    * Checks if a RigidBody is intersecting with this PolyObject.
    * @param rigidBody The RigidBody to check.
    * @returns True if the RigidBody is intersecting, false otherwise.
    */
-  intersectsRigidBody(rigidBody: RigidBody): boolean {
+  intersectsRigidBody(rigidBody: RigidBody<any>): boolean {
     if (!this.getAABB().intersects(rigidBody.getAABB())) return false;
     if (this.isPointInside(rigidBody.pos)) return true;
     const segments = this.getSegments();
@@ -287,7 +288,7 @@ export abstract class PolyObject<
    * @param rigidBody The RigidBody to check.
    * @returns True if the RigidBody is fully contained, false otherwise.
    */
-  containsRigidBody(rigidBody: RigidBody): boolean {
+  containsRigidBody(rigidBody: RigidBody<any>): boolean {
     // Check if the circle's AABB is fully contained within the PolyObject's AABB
     const circleAABB = rigidBody.getAABB();
     if (!this.getAABB().containsAABB(circleAABB)) {

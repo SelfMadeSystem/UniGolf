@@ -4,7 +4,7 @@ import { CircleObject, CircleObjectSchema } from './circleObject';
 import type { PathInfo } from './levelObject';
 import type { RigidBody } from './rigidBody';
 import { Tee } from './tee';
-import { getLevelScene } from '@/scenes/state';
+import type { LevelRuntime } from '@/game/levelRuntime';
 import { AABB } from '@/utils/aabb';
 import { numberSchema, objectIdSchema, rgbSchema } from '@/utils/data';
 import type { Vector2 } from '@/utils/vec';
@@ -52,12 +52,15 @@ export class Hole extends CircleObject<typeof HoleSchema> {
     };
   }
 
-  override intersectsRigidBody(rigidBody: RigidBody): boolean {
+  override intersectsRigidBody(rigidBody: RigidBody<any>): boolean {
     if (rigidBody.radius > this.radius) return false; // If the ball is larger than the hole, it can't intersect
     return super.intersectsRigidBody(rigidBody);
   }
 
-  override onIntersects(rigidBody: RigidBody): void {
+  override onIntersects(
+    rigidBody: RigidBody<any>,
+    runtime: LevelRuntime,
+  ): void {
     rigidBody.setConstraint({
       pos: this.pos,
       radius: this.radius,
@@ -65,10 +68,7 @@ export class Hole extends CircleObject<typeof HoleSchema> {
 
     if (!this.data.nextTee) return;
 
-    const scene = getLevelScene();
-    if (!scene) return;
-
-    const nextTee = scene.objects.getById(this.data.nextTee);
+    const nextTee = runtime.objects.getById(this.data.nextTee);
     if (!nextTee || !(nextTee instanceof Tee)) {
       console.warn(
         `Hole ${this.id} has invalid nextTee id ${this.data.nextTee}`,
@@ -76,12 +76,9 @@ export class Hole extends CircleObject<typeof HoleSchema> {
       return;
     }
 
-    nextTee.activate();
-    scene.runtime.saveState();
-
-    setTimeout(() => {
-      nextTee.focusCamera();
-    }, this.data.nextTeeDelay * 1000);
+    runtime.activateTee(nextTee);
+    runtime.saveState();
+    runtime.focusTeeLater(nextTee, this.data.nextTeeDelay * 1000);
   }
 
   override editorScale(scale: Vector2): void {

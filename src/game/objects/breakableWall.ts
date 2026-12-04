@@ -3,6 +3,7 @@ import { registerLevelObject } from '../levelObjectRegistry';
 import type { PathInfo } from './levelObject';
 import { PolyObject, PolyObjectSchema } from './polyObject';
 import type { RigidBody } from './rigidBody';
+import type { LevelRuntime } from '@/game/levelRuntime';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
 import { numberSchema, rgbSchema } from '@/utils/data';
 import z from 'zod';
@@ -42,8 +43,8 @@ export class BreakableWall extends PolyObject<typeof WallSchema> {
     return this.polyRender(info);
   }
 
-  override onCollision(rigidBody: RigidBody) {
-    this.delete();
+  override onCollision(rigidBody: RigidBody<any>, runtime: LevelRuntime) {
+    runtime.objects.remove(this);
     if (this.data.boost === 0 || rigidBody.velocity.lenSq() === 0) return;
 
     rigidBody.velocity = rigidBody.velocity.setLength(this.data.boost);

@@ -2,11 +2,10 @@ import { EditorOptions } from './editor/EditorOptions';
 import { LevelControls } from './editor/LevelControls';
 import { PlaceMenu } from './editor/PlaceMenu';
 import { SelectionStatus } from './editor/SelectionStatus.tsx';
+import { isCurrentScene, useEditScene } from './sceneContext';
 import type { Tool } from '@/game/editor/editManager';
 import { placeableGroups } from '@/game/editor/placeables';
 import { $selectedPlaceable } from '@/game/editor/state';
-import { EditScene } from '@/scenes/editScene';
-import { getLevelScene } from '@/scenes/state';
 import { $hasRedo, $hasUndo } from '@/stores/history.ts';
 import { Icon } from '@iconify/react';
 import { useStore } from '@nanostores/react';
@@ -14,34 +13,32 @@ import { motion } from 'motion/react';
 import { useState } from 'react';
 
 export function EditMenu() {
+  const levelScene = useEditScene();
   const [showPlaceMenu, setShowPlaceMenu] = useState(false);
   const selectedPlaceable = useStore($selectedPlaceable);
   const [selectedTool, setSelectedTool] = useState<Tool>(() => {
-    const ls = getLevelScene();
-    if (ls instanceof EditScene) return ls.editManager.selectedTool;
-    return 'select';
+    return levelScene.editManager.selectedTool;
   });
   const hasUndo = useStore($hasUndo);
   const hasRedo = useStore($hasRedo);
 
   const setTool = (tool: Tool) => {
-    const levelScene = getLevelScene();
-    if (!(levelScene instanceof EditScene)) return;
+    if (!isCurrentScene(levelScene)) return;
     const em = levelScene.editManager;
+    // The scene is an external mutable controller, not React state.
+    // eslint-disable-next-line react-hooks/immutability
     em.selectedTool = tool;
     em.setMode(tool);
     setSelectedTool(tool);
   };
 
   const undo = () => {
-    const levelScene = getLevelScene();
-    if (!(levelScene instanceof EditScene)) return;
+    if (!isCurrentScene(levelScene)) return;
     levelScene.editManager.history.undo();
   };
 
   const redo = () => {
-    const levelScene = getLevelScene();
-    if (!(levelScene instanceof EditScene)) return;
+    if (!isCurrentScene(levelScene)) return;
     levelScene.editManager.history.redo();
   };
 

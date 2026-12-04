@@ -97,7 +97,7 @@ export class Slope extends PolyObject<typeof SlopeSchema> {
     };
   }
 
-  override onIntersects(rigidBody: RigidBody): void {
+  override onIntersects(rigidBody: RigidBody<any>): void {
     const dir = this.data.slopeDirection.setLength(this.data.slopeForce);
     rigidBody.velocity = rigidBody.velocity.add(dir);
   }

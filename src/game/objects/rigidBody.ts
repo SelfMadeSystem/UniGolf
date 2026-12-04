@@ -3,9 +3,8 @@ import { CircleObject } from './circleObject';
 import { Floor } from './floor';
 import { LevelObject, LevelObjectSchema, type PathInfo } from './levelObject';
 import { PolyObject } from './polyObject';
+import type { LevelRuntime } from '@/game/levelRuntime';
 import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
-import type { LevelScene } from '@/scenes/levelScene';
-import { getLevelConfig, getLevelScene } from '@/scenes/state';
 import { AABB } from '@/utils/aabb';
 import { Vec2Schema, numberSchema } from '@/utils/data';
 import { lerp } from '@/utils/mathUtils';
@@ -134,11 +133,9 @@ export abstract class RigidBody<
 
   abstract getPathInfo(): PathInfo;
 
-  override tick(): void {
-    super.tick();
+  override tick(runtime: LevelRuntime): void {
+    super.tick(runtime);
     this.prevPos = this.pos;
-    const scene = getLevelScene();
-    if (!scene) return;
 
     if (this.inWater) {
       this.waterAnimation += 1;
@@ -148,16 +145,16 @@ export abstract class RigidBody<
     }
 
     if (!this.constraint) {
-      for (const obj of scene.objects.queryByBBox(this.getBaseAABB())) {
+      for (const obj of runtime.objects.queryByBBox(this.getBaseAABB())) {
         if (
           obj instanceof PolyObject &&
           !obj.isSolid &&
           obj.intersectsRigidBody(this)
         ) {
-          obj.onIntersects(this);
+          obj.onIntersects(this, runtime);
         }
         if (obj instanceof CircleObject && obj.intersectsRigidBody(this)) {
-          obj.onIntersects(this);
+          obj.onIntersects(this, runtime);
         }
       }
     }
@@ -165,12 +162,11 @@ export abstract class RigidBody<
     if (this.inWater) return;
   }
 
-  getPhysicsConfig(): {
+  getPhysicsConfig(runtime: LevelRuntime): {
     dragCoefficient: number;
     frictionForce: number;
   } {
-    const scene = getLevelScene()!;
-    const objects = scene.getObjectsAtPoint(this.pos);
+    const objects = runtime.getObjectsAtPoint(this.pos);
     for (const obj of objects) {
       if (obj instanceof Floor) {
         return {
@@ -179,11 +175,11 @@ export abstract class RigidBody<
         };
       }
     }
-    return getLevelConfig();
+    return runtime.definition.config;
   }
 
-  postPhysics(): void {
-    const { dragCoefficient, frictionForce } = this.getPhysicsConfig();
+  postPhysics(runtime: LevelRuntime): void {
+    const { dragCoefficient, frictionForce } = this.getPhysicsConfig(runtime);
 
     this.velocity = this.velocity.mult(dragCoefficient);
     const lenSq = this.velocity.lenSq();
@@ -193,10 +189,10 @@ export abstract class RigidBody<
     } else {
       this.velocity = this.velocity.mult(Math.max(0, 1 - frictionForce));
     }
-    this.resolveConstraint();
+    this.resolveConstraint(runtime);
   }
 
-  resolveConstraint(): void {
+  resolveConstraint(runtime: LevelRuntime): void {
     if (!this.constraint) return;
     const delta = this.pos.sub(this.constraint.pos);
     const distSq = delta.lenSq();
@@ -223,7 +219,7 @@ export abstract class RigidBody<
     const springForce = desiredPos.sub(this.pos).mult(SPRING_STRENGTH);
     this.velocity = this.velocity
       .add(springForce)
-      .mult(getLevelConfig().constrainedDragMultiplier);
+      .mult(runtime.definition.config.constrainedDragMultiplier);
   }
 
   override *render(info: RenderInfo): Iterable<RenderPass> {
@@ -281,10 +277,10 @@ export abstract class RigidBody<
     }
   }
 
-  override getState(): Record<string, unknown> {
+  override getState(runtime: LevelRuntime): Record<string, unknown> {
     const { prevPos, velocity, constraint, inWater, waterAnimation } = this;
     return {
-      ...super.getState(),
+      ...super.getState(runtime),
       prevPos,
       velocity,
       constraint,
@@ -293,8 +289,11 @@ export abstract class RigidBody<
     };
   }
 
-  override loadState(state: Record<string, unknown>): void {
-    super.loadState(state);
+  override loadState(
+    state: Record<string, unknown>,
+    runtime: LevelRuntime,
+  ): void {
+    super.loadState(state, runtime);
     const { prevPos, velocity, constraint, inWater, waterAnimation } = state;
     this.prevPos = prevPos as Vector2;
     this.velocity = velocity as Vector2;
@@ -308,8 +307,8 @@ export abstract class RigidBody<
     this.set('radius', (this.radius * (scale.x + scale.y)) / 2);
   }
 
-  override sceneReset(scene: LevelScene): void {
-    super.sceneReset(scene);
+  override sceneReset(runtime: LevelRuntime): void {
+    super.sceneReset(runtime);
     this.velocity = this.data.velocity;
     this.prevPos = this.data.position;
   }

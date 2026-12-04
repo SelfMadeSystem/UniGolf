@@ -1,18 +1,18 @@
 import { ObjectPropertyEditor } from './ObjectPropertyEditor';
 import { $copiedObjectProperties, $selectedObjects } from '@/game/editor/state';
 import { LevelObject } from '@/game/objects/levelObject';
-import { EditScene } from '@/scenes/editScene';
-import { $scene } from '@/scenes/state';
+import { isCurrentScene, useEditScene } from '@/ui/sceneContext';
 import { Vector2 } from '@/utils/vec';
 import { useStore } from '@nanostores/react';
 import { useCallback } from 'react';
 
 export function SelectionStatus() {
+  const scene = useEditScene();
   const selectedObjects = useStore($selectedObjects);
   const copiedObjectProperties = useStore($copiedObjectProperties);
 
   const pasteProperties = useCallback(() => {
-    if (!copiedObjectProperties) return;
+    if (!copiedObjectProperties || !isCurrentScene(scene)) return;
     const seldObjs = [...selectedObjects];
 
     const oldValues = new Map<LevelObject, Map<string, any>>();
@@ -33,8 +33,6 @@ export function SelectionStatus() {
       oldValues.set(obj, map);
     }
 
-    const scene = $scene.get();
-    if (!(scene instanceof EditScene)) return;
     scene.editManager.history.push({
       name: `Paste values`,
       redo() {
@@ -55,7 +53,7 @@ export function SelectionStatus() {
         }
       },
     });
-  }, [copiedObjectProperties, selectedObjects]);
+  }, [copiedObjectProperties, selectedObjects, scene]);
 
   return (
     <div className="pointer-events-auto rounded bg-gray-900/90 px-3 py-2 text-sm text-white shadow-lg ring-1 ring-white/10 backdrop-blur">

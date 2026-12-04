@@ -264,7 +264,7 @@ describe('level renderer', () => {
     $scene.set(scene);
     const renderer = new LevelRenderer(scene.objects);
     try {
-      floor.delete();
+      scene.removeObject(floor);
       const removed = canvas();
       renderer.render(frame(), removed.ctx);
       expect(removed.fills).not.toContain('#112233');

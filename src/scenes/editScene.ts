@@ -4,6 +4,8 @@ import { EditorGrid } from '@/game/editor/editorGrid';
 import { defaultPlaceable } from '@/game/editor/placeables';
 import { $selectedPlaceable } from '@/game/editor/state';
 import type { LevelDefinition } from '@/game/levelDefinition';
+import type { LevelObject } from '@/game/objects/levelObject';
+import { Tee } from '@/game/objects/tee';
 import type { PointerInfo } from '@/render/pointerEvents';
 import { EditMenu } from '@/ui/EditMenu';
 import { Vector2 } from '@/utils/vec';
@@ -12,6 +14,8 @@ export class EditScene extends LevelScene {
   public editManager: EditManager = new EditManager(this);
   public editorGrid: EditorGrid = new EditorGrid(25, this);
   private activeTouchPointers = new Map<number, Vector2>();
+  private readonly teeListeners = new Map<Tee, () => void>();
+  private stopTrackingTees: (() => void) | null = null;
   private multiTouchState: {
     initialCentroid: Vector2;
     initialDistance: number;
@@ -22,9 +26,42 @@ export class EditScene extends LevelScene {
   constructor(level: LevelDefinition) {
     super(level);
     this.runtime.resetObjects();
+    this.activate();
     this.drawables.push(this.editManager);
     this.drawables.push(this.editorGrid);
     $selectedPlaceable.set(defaultPlaceable);
+  }
+
+  override activate(): void {
+    if (this.stopTrackingTees) return;
+    for (const object of this.objects) this.trackTee(object);
+    this.stopTrackingTees = this.objects.onChange((object, added) => {
+      if (added) this.trackTee(object);
+      else if (object instanceof Tee) {
+        this.teeListeners.get(object)?.();
+        this.teeListeners.delete(object);
+      }
+    });
+  }
+
+  private trackTee(object: LevelObject<any>): void {
+    if (!(object instanceof Tee)) return;
+    this.teeListeners.set(
+      object,
+      object.on('active', active => {
+        if (!active || this.runtime.activeTee === object) return;
+        this.runtime.activeTee?.set('active', false);
+        this.runtime.activateTee(object);
+      }),
+    );
+  }
+
+  override dispose(): void {
+    this.stopTrackingTees?.();
+    this.stopTrackingTees = null;
+    for (const unsubscribe of this.teeListeners.values()) unsubscribe();
+    this.teeListeners.clear();
+    super.dispose();
   }
 
   override get ui() {

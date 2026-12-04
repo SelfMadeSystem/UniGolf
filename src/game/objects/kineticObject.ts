@@ -1,6 +1,6 @@
 import { PolyObject, PolyObjectSchema } from './polyObject';
+import type { LevelRuntime } from '@/game/levelRuntime';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
-import type { LevelScene } from '@/scenes/levelScene';
 import { numberSchema } from '@/utils/data';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
@@ -76,8 +76,8 @@ export abstract class KineticObject<
     }
   }
 
-  override tick(): void {
-    super.tick();
+  override tick(runtime: LevelRuntime): void {
+    super.tick(runtime);
     this.prevPos = this.pos;
   }
 
@@ -101,13 +101,13 @@ export abstract class KineticObject<
     return super.getAABB().expandVec(this.velocity);
   }
 
-  override sceneReset(scene: LevelScene): void {
-    super.sceneReset(scene);
+  override sceneReset(runtime: LevelRuntime): void {
+    super.sceneReset(runtime);
     this.prevPos = this.data.position;
     this.renderPos = this.data.position;
   }
 
-  override getState(): Record<string, unknown> {
+  override getState(runtime: LevelRuntime): Record<string, unknown> {
     return {
       posDelta: this.posDelta,
       velocity: this.velocity,
@@ -115,7 +115,10 @@ export abstract class KineticObject<
     };
   }
 
-  override loadState(state: Record<string, unknown>): void {
+  override loadState(
+    state: Record<string, unknown>,
+    runtime: LevelRuntime,
+  ): void {
     this.posDelta = state.posDelta as Vector2;
     this.velocity = state.velocity as Vector2;
     this.prevPos = state.prevPos as Vector2;

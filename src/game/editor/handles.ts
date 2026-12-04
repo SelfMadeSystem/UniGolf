@@ -8,11 +8,7 @@ import { Vector2 } from '@/utils/vec';
 import { icons as mdiIcons } from '@iconify-json/mdi';
 
 export type HandleAction =
-  | 'resize'
-  | 'rotateCW'
-  | 'rotateCCW'
-  | 'delete'
-  | 'copy';
+  'resize' | 'rotateCW' | 'rotateCCW' | 'delete' | 'copy';
 
 type IconName = keyof typeof mdiIcons.icons;
 
@@ -159,7 +155,7 @@ export class HandlesManager {
             },
             undo() {
               for (const dupe of dupes) {
-                dupe.delete(true);
+                m.scene.removeObjectFromLevel(dupe);
               }
               m.clearSelection();
             },

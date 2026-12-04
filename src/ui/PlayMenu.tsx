@@ -1,11 +1,11 @@
-import { EditMenu } from './EditMenu';
+import { isCurrentScene, usePlayScene } from './sceneContext';
 import { EditScene } from '@/scenes/editScene';
 import { MenuScene } from '@/scenes/menuScene';
-import { PlayScene } from '@/scenes/playScene';
-import { $scene, getLevelScene } from '@/scenes/state';
+import { $scene } from '@/scenes/state';
 import { motion } from 'motion/react';
 
 export function PlayMenu() {
+  const levelScene = usePlayScene();
   return (
     <>
       <motion.div
@@ -17,7 +17,7 @@ export function PlayMenu() {
         <button
           className="hidden cursor-pointer rounded bg-gray-800 px-4 py-2 text-white"
           onClick={() => {
-            $scene.set(new MenuScene());
+            if (isCurrentScene(levelScene)) $scene.set(new MenuScene());
           }}
         >
           Back to Menu
@@ -25,8 +25,7 @@ export function PlayMenu() {
         <button
           className="cursor-pointer rounded bg-gray-800 px-4 py-2 text-white"
           onClick={() => {
-            const levelScene = getLevelScene();
-            if (levelScene instanceof PlayScene) {
+            if (isCurrentScene(levelScene)) {
               levelScene.runtime.loadInitialState();
               $scene.set(new EditScene(levelScene.level));
             }
@@ -44,8 +43,7 @@ export function PlayMenu() {
         <button
           className="cursor-pointer rounded bg-gray-800 px-4 py-2 text-white"
           onClick={() => {
-            const levelScene = getLevelScene();
-            if (levelScene) {
+            if (isCurrentScene(levelScene)) {
               levelScene.runtime.popState();
             }
           }}
@@ -55,8 +53,7 @@ export function PlayMenu() {
         <button
           className="cursor-pointer rounded bg-gray-800 px-4 py-2 text-white"
           onClick={() => {
-            const levelScene = getLevelScene();
-            if (levelScene) {
+            if (isCurrentScene(levelScene)) {
               levelScene.runtime.resetState();
             }
           }}

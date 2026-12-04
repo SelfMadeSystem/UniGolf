@@ -1,5 +1,5 @@
+import type { LevelRuntime } from '@/game/levelRuntime';
 import type { Drawable, RenderInfo, RenderPass } from '@/render/drawable';
-import type { LevelScene } from '@/scenes/levelScene';
 import { Vec2Schema, booleanSchema } from '@/utils/data';
 import { Vector2 } from '@/utils/vec';
 import { nanoid } from 'nanoid';
@@ -115,21 +115,19 @@ export abstract class GameObject<
   render(info: RenderInfo): Iterable<RenderPass> {
     throw new Error('Render method not implemented');
   }
-  tick(): void {}
+  tick(runtime: LevelRuntime): void {}
 
-  delete(fromLevel = false, scene?: LevelScene): void {}
-
-  sceneReset(scene: LevelScene) {
+  sceneReset(runtime: LevelRuntime) {
     this.pos = this.data.position;
   }
 
-  getState(_scene?: LevelScene): Record<string, unknown> {
+  getState(_runtime: LevelRuntime): Record<string, unknown> {
     return {
       pos: this.pos,
     };
   }
 
-  loadState(state: Record<string, unknown>, scene?: LevelScene) {
+  loadState(state: Record<string, unknown>, runtime: LevelRuntime) {
     this.pos = state.pos as Vector2;
   }
 

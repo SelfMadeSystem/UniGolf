@@ -26,11 +26,11 @@ export class Water extends PolyObject<typeof WaterSchema> {
     };
   }
 
-  override intersectsRigidBody(rigidBody: RigidBody): boolean {
+  override intersectsRigidBody(rigidBody: RigidBody<any>): boolean {
     return this.isPointInside(rigidBody.pos);
   }
 
-  override onIntersects(rigidBody: RigidBody): void {
+  override onIntersects(rigidBody: RigidBody<any>): void {
     rigidBody.inWater = true;
   }
 }

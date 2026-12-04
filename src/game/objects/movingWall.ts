@@ -2,8 +2,8 @@ import { LAYERS } from '../levelConfig';
 import { registerLevelObject } from '../levelObjectRegistry';
 import { KineticObject, KineticSchema } from './kineticObject';
 import type { PathInfo } from './levelObject';
+import type { LevelRuntime } from '@/game/levelRuntime';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
-import type { LevelScene } from '@/scenes/levelScene';
 import { Vec2Schema, numberSchema, rgbSchema } from '@/utils/data';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
@@ -31,8 +31,8 @@ export class MovingWall extends KineticObject<typeof MovingWallSchema> {
     super(options);
   }
 
-  override tick(): void {
-    super.tick();
+  override tick(runtime: LevelRuntime): void {
+    super.tick(runtime);
 
     if (this.moveTo.equals(this.moveFrom)) return;
 
@@ -64,22 +64,25 @@ export class MovingWall extends KineticObject<typeof MovingWallSchema> {
     };
   }
 
-  override getState(): Record<string, unknown> {
+  override getState(runtime: LevelRuntime): Record<string, unknown> {
     return {
-      ...super.getState(),
+      ...super.getState(runtime),
       moveFrom: this.moveFrom,
       moveTo: this.moveTo,
     };
   }
 
-  override loadState(state: Record<string, unknown>): void {
-    super.loadState(state);
+  override loadState(
+    state: Record<string, unknown>,
+    runtime: LevelRuntime,
+  ): void {
+    super.loadState(state, runtime);
     this.moveFrom = state.moveFrom as Vector2;
     this.moveTo = state.moveTo as Vector2;
   }
 
-  override sceneReset(scene: LevelScene): void {
-    super.sceneReset(scene);
+  override sceneReset(runtime: LevelRuntime): void {
+    super.sceneReset(runtime);
     this.moveFrom = new Vector2(0, 0);
     this.moveTo = this.data.moveTo;
     this.setVelocityTowards(this.moveTo, this.speed);

@@ -1,5 +1,5 @@
 import type { LevelDefinition } from '@/game/levelDefinition';
-import { afterAll, afterEach, describe, expect, test } from 'bun:test';
+import { afterAll, afterEach, describe, expect, spyOn, test } from 'bun:test';
 
 const originalPath2D = Object.getOwnPropertyDescriptor(globalThis, 'Path2D');
 Object.defineProperty(globalThis, 'Path2D', {
@@ -12,6 +12,9 @@ const { Ball } = await import('@/game/objects/ball');
 const { Door } = await import('@/game/objects/door');
 const { MovingWall } = await import('@/game/objects/movingWall');
 const { Tee } = await import('@/game/objects/tee');
+const { Hole } = await import('@/game/objects/hole');
+const { Portal } = await import('@/game/objects/portal');
+const { BreakableWall } = await import('@/game/objects/breakableWall');
 const { defaultLevelConfig } = await import('@/game/levelConfig');
 const { deserializeLevel, serializeLevel } =
   await import('@/game/levelDefinition');
@@ -63,7 +66,7 @@ describe('play scene checkpoints', () => {
     door.moveTo = new Vector2(0, 0);
     door.moving = true;
     ball.velocity = new Vector2(9, 9);
-    tee.onPointerDown();
+    tee.onPointerDown(play.runtime);
 
     expect(wall.moveTo).toEqual(new Vector2(30, 40));
     expect(wall.moveFrom).toEqual(new Vector2(0, 0));
@@ -131,7 +134,7 @@ describe('play scene checkpoints', () => {
     $scene.set(play);
     ball.velocity = new Vector2(8, 9);
     play.runtime.saveState();
-    tee.onPointerDown();
+    tee.onPointerDown(play.runtime);
     expect(tee.ball).not.toBeNull();
     ball.velocity = new Vector2(12, 13);
 
@@ -193,4 +196,110 @@ describe('play scene checkpoints', () => {
     expect(serializeLevel(loaded)).toEqual(serialized);
     expect('stateStack' in loaded).toBe(false);
   });
+
+  test('uses the owning runtime for portals, collisions and physics configuration', () => {
+    const source = new Portal({});
+    const destination = new Portal({ position: new Vector2(100, 0) });
+    source.set('pairedPortalId', destination.id);
+    const ball = new Ball({ velocity: new Vector2(4, 0) });
+    const wall = new BreakableWall({});
+    const scene = new PlayScene({
+      objects: [source, destination, ball, wall],
+      config: { ...defaultLevelConfig, dragCoefficient: 0.5, frictionForce: 0 },
+    });
+
+    const other = new EditScene({
+      objects: [],
+      config: { ...defaultLevelConfig, dragCoefficient: 0.1 },
+    });
+    $scene.set(other);
+
+    source.onIntersects(ball, scene.runtime);
+    expect(ball.pos.x).toBe(100);
+    ball.postPhysics(scene.runtime);
+    expect(ball.velocity.x).toBe(2);
+    wall.onCollision(ball, scene.runtime);
+    expect(scene.objects.getById(wall.id)).toBeNull();
+    expect(other.objects.size).toBe(0);
+  });
+
+  test('ticks a runtime independently of the active scene', () => {
+    const ball = new Ball({ velocity: new Vector2(4, 0) });
+    const play = new PlayScene({
+      objects: [ball],
+      config: { ...defaultLevelConfig, dragCoefficient: 0.5, frictionForce: 0 },
+    });
+    const other = new EditScene({
+      objects: [],
+      config: { ...defaultLevelConfig, dragCoefficient: 0.1 },
+    });
+    $scene.set(other);
+
+    play.runtime.tick();
+
+    expect(ball.pos.x).toBe(4);
+    expect(ball.velocity.x).toBe(2);
+    expect(other.objects.size).toBe(0);
+  });
+
+  test('restores a checkpoint with no active tee', () => {
+    const tee = new Tee({});
+    const play = new PlayScene({ objects: [tee], config: defaultLevelConfig });
+    play.runtime.activateTee(tee);
+
+    play.runtime.loadInitialState();
+
+    expect(play.activeTee).toBeNull();
+  });
+
+  test('editor activation follows its own runtime and is restored on reactivation', () => {
+    const first = new Tee({ active: true });
+    const second = new Tee({});
+    const scene = new EditScene({
+      objects: [first, second],
+      config: defaultLevelConfig,
+    });
+    $scene.set(scene);
+    second.set('active', true);
+    expect(scene.activeTee).toBe(second);
+    expect(first.get('active')).toBe(false);
+    $scene.set(new EditScene({ objects: [], config: defaultLevelConfig }));
+    $scene.set(scene);
+    first.set('active', true);
+    expect(scene.activeTee).toBe(first);
+    expect(second.get('active')).toBe(false);
+  });
+
+  for (const action of ['undo', 'reset', 'dispose', 'fire'] as const) {
+    test(`delayed hole focus: ${action}`, async () => {
+      const tee = new Tee({ active: true });
+      const next = new Tee({});
+      const hole = new Hole({ nextTee: next.id, nextTeeDelay: 0.01 });
+      const ball = new Ball({});
+      const play = new PlayScene({
+        objects: [tee, next, hole, ball],
+        config: defaultLevelConfig,
+      });
+      $scene.set(play);
+      const focus = spyOn(play, 'moveCameraTo');
+      try {
+        hole.onIntersects(ball, play.runtime);
+        expect(play.activeTee).toBe(next);
+        if (action === 'undo') play.runtime.popState();
+        if (action === 'reset') play.runtime.resetState();
+        if (action === 'dispose')
+          $scene.set(
+            new EditScene({ objects: [], config: defaultLevelConfig }),
+          );
+        const calls = focus.mock.calls.length;
+        await Bun.sleep(40);
+        expect(focus.mock.calls.length).toBe(
+          calls + (action === 'fire' ? 1 : 0),
+        );
+      } finally {
+        focus.mockRestore();
+        play.dispose();
+      }
+    });
+  }
 });

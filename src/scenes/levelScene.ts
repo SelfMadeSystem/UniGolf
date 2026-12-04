@@ -1,8 +1,8 @@
 import { Scene } from './scene';
 import type { LevelDefinition } from '@/game/levelDefinition';
 import { LevelRuntime } from '@/game/levelRuntime';
-import { LevelObject } from '@/game/objects/levelObject';
-import { Tee } from '@/game/objects/tee';
+import type { LevelObject } from '@/game/objects/levelObject';
+import type { Tee } from '@/game/objects/tee';
 import {
   type CanvasRenderInfo,
   type Drawable,
@@ -10,7 +10,7 @@ import {
 } from '@/render/drawable';
 import { LevelRenderer } from '@/render/levelRenderer';
 import type { PointerInfo } from '@/render/pointerEvents';
-import { $renderer } from '@/render/renderer';
+import { $renderer } from '@/render/state';
 import { AABB } from '@/utils/aabb';
 import { clamp } from '@/utils/mathUtils';
 import { Vector2 } from '@/utils/vec';

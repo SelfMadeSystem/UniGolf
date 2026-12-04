@@ -8,10 +8,6 @@ export abstract class Scene implements PointerEventHandler {
     return false;
   }
 
-  get ui(): React.FC {
-    return () => null;
-  }
-
   pointerdown(info: PointerInfo<PointerEvent>): void {}
   pointermove(info: PointerInfo<PointerEvent>): void {}
   pointerup(info: PointerInfo<PointerEvent>): void {}

@@ -3,6 +3,7 @@ import { CanvasComponent } from './render/canvasComponent';
 import type { Scene } from './scenes/scene';
 import { $scene } from './scenes/state';
 import { FpsChart } from './ui/FpsChart';
+import { SceneContent } from './ui/sceneContent';
 import { SceneContext } from './ui/sceneContext';
 import { useStore } from '@nanostores/react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -38,7 +39,7 @@ function SceneUI({ scene }: { scene: Scene }) {
   return (
     <motion.div exit={{ opacity: 0 }} inert={scene !== activeScene}>
       <SceneContext.Provider value={scene}>
-        <scene.ui />
+        <SceneContent scene={scene} />
       </SceneContext.Provider>
     </motion.div>
   );

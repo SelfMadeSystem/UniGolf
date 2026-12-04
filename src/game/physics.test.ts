@@ -1,9 +1,16 @@
+import { defaultLevelConfig } from './levelConfig';
+import { Ball } from './objects/ball';
+import { MovingWall } from './objects/movingWall';
+import { Wall } from './objects/wall';
+import { stepPhysics } from './physics';
 import {
   polyCollision,
   rigidBodyCollision,
   segmentCollision,
 } from '@/game/collisionMath';
 import type { LevelDefinition } from '@/game/levelDefinition';
+import { PlayScene } from '@/scenes/playScene';
+import { $scene } from '@/scenes/state';
 import { Segment } from '@/utils/line';
 import { Vector2 } from '@/utils/vec';
 import { afterAll, afterEach, describe, expect, test } from 'bun:test';
@@ -14,14 +21,7 @@ Object.defineProperty(globalThis, 'Path2D', {
   value: class Path2D {},
 });
 
-const { $scene } = await import('@/scenes/state');
 const originalScene = $scene.get();
-const { Ball } = await import('@/game/objects/ball');
-const { MovingWall } = await import('@/game/objects/movingWall');
-const { Wall } = await import('@/game/objects/wall');
-const { defaultLevelConfig } = await import('@/game/levelConfig');
-const { PlayScene } = await import('@/scenes/playScene');
-const { stepPhysics } = await import('@/game/physics');
 
 afterEach(() => {
   $scene.set(originalScene);

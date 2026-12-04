@@ -1,7 +1,6 @@
 import { LevelScene } from './levelScene';
 import type { LevelDefinition } from '@/game/levelDefinition';
 import { markFpsTick } from '@/stores/fpsChart';
-import { PlayMenu } from '@/ui/PlayMenu';
 
 export class PlayScene extends LevelScene {
   constructor(level: LevelDefinition) {
@@ -12,10 +11,6 @@ export class PlayScene extends LevelScene {
 
   override get playing() {
     return true;
-  }
-
-  override get ui() {
-    return PlayMenu;
   }
 
   override tick(): void {

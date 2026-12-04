@@ -7,7 +7,6 @@ import type { LevelDefinition } from '@/game/levelDefinition';
 import type { LevelObject } from '@/game/objects/levelObject';
 import { Tee } from '@/game/objects/tee';
 import type { PointerInfo } from '@/render/pointerEvents';
-import { EditMenu } from '@/ui/EditMenu';
 import { Vector2 } from '@/utils/vec';
 
 export class EditScene extends LevelScene {
@@ -62,10 +61,6 @@ export class EditScene extends LevelScene {
     for (const unsubscribe of this.teeListeners.values()) unsubscribe();
     this.teeListeners.clear();
     super.dispose();
-  }
-
-  override get ui() {
-    return EditMenu;
   }
 
   override pointermove(info: PointerInfo<PointerEvent>): void {

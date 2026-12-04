@@ -1,10 +1,8 @@
 import type { CanvasRenderInfo } from './drawable';
 import type { PointerInfo } from './pointerEvents';
+import { $renderer } from './state';
 import { $scene } from '@/scenes/state';
 import { Vector2 } from '@/utils/vec';
-import { atom } from 'nanostores';
-
-export const $renderer = atom<Renderer | null>(null);
 
 export class Renderer {
   public readonly ctx: CanvasRenderingContext2D;

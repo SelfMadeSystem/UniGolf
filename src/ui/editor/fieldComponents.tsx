@@ -1,5 +1,6 @@
 import {
   type FieldComponentProps,
+  getSchemaComponent,
   registerSchemaComponent,
   registerZodTypeComponent,
 } from './schemaRegistry';
@@ -37,7 +38,7 @@ function Vec2Field({
   onChange,
   schema,
   object,
-}: FieldComponentProps<Vector2>) {
+}: FieldComponentProps<typeof Vec2Schema>) {
   const levelScene = useEditScene();
   const meta = schema.meta?.();
   const showPicker = meta?.showInEditor === true;
@@ -165,7 +166,10 @@ function Vec2Field({
   );
 }
 
-function NormalVec2Field({ value, onChange }: FieldComponentProps<Vector2>) {
+function NormalVec2Field({
+  value,
+  onChange,
+}: FieldComponentProps<typeof Vec2Schema>) {
   const angle = Math.round((value.angle() * 180) / Math.PI);
 
   const setAngle = useCallback(
@@ -214,7 +218,10 @@ function NormalVec2Field({ value, onChange }: FieldComponentProps<Vector2>) {
   );
 }
 
-function ColorField({ value, onChange }: FieldComponentProps<string>) {
+function ColorField({
+  value,
+  onChange,
+}: FieldComponentProps<typeof rgbSchema>) {
   return (
     <input
       className="w-24 rounded bg-gray-800 px-2 text-white"
@@ -229,7 +236,7 @@ function PolyShapeField({
   value,
   onChange,
   object,
-}: FieldComponentProps<z.infer<typeof polyShapeSchema>>) {
+}: FieldComponentProps<typeof polyShapeSchema>) {
   const levelScene = useEditScene();
   const [picking, setPicking] = useState<'union' | 'exclude' | null>(null);
 
@@ -362,7 +369,7 @@ function FloorShapeField({
   value,
   onChange,
   object,
-}: FieldComponentProps<z.infer<typeof floorShapeSchema>>) {
+}: FieldComponentProps<typeof floorShapeSchema>) {
   // Converts the floor's polygon shape into a floor shape and turns the polygon
   // shape into a square.
   const onConvertHandler = useCallback(() => {
@@ -409,12 +416,17 @@ function FloorShapeField({
   );
 }
 
-function RotationField({ value, onChange }: FieldComponentProps<number>) {
+function RotationField({
+  value,
+  onChange,
+}: FieldComponentProps<typeof rotationSchema>) {
   return (
     <select
       className="rounded bg-gray-800 px-2 text-white"
       value={value}
-      onChange={e => onChange(Number(e.target.value))}
+      onChange={e =>
+        onChange(Number(e.target.value) as z.output<typeof rotationSchema>)
+      }
     >
       {rotationSchema.options.map(option => (
         <option key={option.value} value={option.value}>
@@ -425,7 +437,11 @@ function RotationField({ value, onChange }: FieldComponentProps<number>) {
   );
 }
 
-function NumberField({ value, schema, onChange }: FieldComponentProps<number>) {
+function NumberField({
+  value,
+  schema,
+  onChange,
+}: FieldComponentProps<typeof numberSchema>) {
   let min = -Infinity;
   let max = Infinity;
   let step = 1;
@@ -451,7 +467,10 @@ function NumberField({ value, schema, onChange }: FieldComponentProps<number>) {
   );
 }
 
-function BooleanField({ value, onChange }: FieldComponentProps<boolean>) {
+function BooleanField({
+  value,
+  onChange,
+}: FieldComponentProps<typeof booleanSchema>) {
   return (
     <input
       type="checkbox"
@@ -461,7 +480,10 @@ function BooleanField({ value, onChange }: FieldComponentProps<boolean>) {
   );
 }
 
-function StringField({ value, onChange }: FieldComponentProps<string>) {
+function StringField({
+  value,
+  onChange,
+}: FieldComponentProps<typeof stringSchema>) {
   return (
     <input
       className="w-full rounded bg-gray-800 px-2 text-white"
@@ -476,7 +498,7 @@ function ObjectIdField({
   value,
   onChange,
   schema,
-}: FieldComponentProps<string>) {
+}: FieldComponentProps<typeof objectIdSchema>) {
   const levelScene = useEditScene();
   const meta = schema.meta();
   const ofType = meta?.ofType;
@@ -568,9 +590,60 @@ function ArrayField({
   value,
   onChange,
   schema,
-}: FieldComponentProps<unknown[]>) {
-  // TODO
-  return null;
+  object,
+}: FieldComponentProps<z.ZodArray<z.ZodType>>) {
+  // must unwrap schema because the schema might be wrapped in effects or refinements, and we need the underlying array schema to access the element type.
+  let arraySchema = schema;
+  while (
+    arraySchema.type !== 'array' &&
+    'unwrap' in arraySchema &&
+    typeof arraySchema.unwrap === 'function'
+  ) {
+    arraySchema = arraySchema.unwrap() as z.ZodArray<z.ZodType>;
+  }
+  const itemSchema = arraySchema.element;
+  const ItemComponent = getSchemaComponent(itemSchema);
+
+  const addItem = useCallback(() => {
+    onChange([...value, itemSchema.parse(undefined)]);
+  }, [value, onChange, itemSchema]);
+
+  const removeItem = useCallback(
+    (index: number) => {
+      onChange(value.filter((_, i) => i !== index));
+    },
+    [value, onChange],
+  );
+
+  if (!ItemComponent) {
+    console.warn('No component found for item schema:', itemSchema);
+    return null;
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      {value.map((item, index) => (
+        <div key={index} className="flex items-center gap-2">
+          <ItemComponent
+            value={item}
+            onChange={(newValue: z.output<typeof itemSchema>) => {
+              const newArray = [...value];
+              newArray[index] = newValue;
+              onChange(newArray);
+            }}
+            schema={itemSchema}
+            object={object}
+          />
+          <button type="button" onClick={() => removeItem(index)}>
+            Remove
+          </button>
+        </div>
+      ))}
+      <button type="button" onClick={addItem}>
+        Add Item
+      </button>
+    </div>
+  );
 }
 
 registerSchemaComponent(Vec2Schema, Vec2Field);

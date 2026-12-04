@@ -2,33 +2,34 @@ import type { ComponentType } from 'react';
 import z from 'zod';
 import type { $ZodTypeDef } from 'zod/v4/core';
 
-export type FieldComponentProps<T = any> = {
-  value: T;
-  onChange: (v: T, undo?: () => void, redo?: () => void) => void;
-  schema: z.ZodType;
+export type FieldComponentProps<Z extends z.ZodType = z.ZodType> = {
+  value: z.output<Z>;
+  onChange: (v: z.output<Z>, undo?: () => void, redo?: () => void) => void;
+  schema: Z;
   object: unknown;
-  key: string;
 };
 
-export type FieldComponent = ComponentType<FieldComponentProps>;
+export type FieldComponent<Z extends z.ZodType = z.ZodType> = ComponentType<
+  FieldComponentProps<Z>
+>;
 type ZodTypeEnum = $ZodTypeDef['type'];
 
 const componentRegistry = z.registry<{ comp: FieldComponent }>();
 const zodTypeMap = new Map<ZodTypeEnum, FieldComponent>();
 
-export function registerSchemaComponent(
-  schema: z.ZodType,
-  comp: FieldComponent,
+export function registerSchemaComponent<Z extends z.ZodType>(
+  schema: Z,
+  comp: FieldComponent<Z>,
 ) {
   // for some reason, this is crashing the TypeScript compiler
   (componentRegistry as any).add(schema, { comp });
 }
 
-export function registerZodTypeComponent(
-  zodType: ZodTypeEnum,
-  comp: FieldComponent,
+export function registerZodTypeComponent<Z extends z.ZodType>(
+  zodType: Z['type'],
+  comp: FieldComponent<Z>,
 ) {
-  zodTypeMap.set(zodType, comp);
+  zodTypeMap.set(zodType, comp as FieldComponent);
 }
 
 export function getSchemaComponent(schema: z.ZodType): FieldComponent | null {

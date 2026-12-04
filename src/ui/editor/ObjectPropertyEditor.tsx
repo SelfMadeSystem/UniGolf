@@ -149,7 +149,17 @@ function PropertyField({
     // eslint-disable-next-line react-hooks/immutability
     (newValue: unknown, undo?: () => void, redo?: () => void) => {
       if (!isCurrentScene(scene)) return;
-      if (fieldSchema.safeParse(newValue).success === false) return;
+      const result = fieldSchema.safeParse(newValue);
+      if (!result.success) {
+        console.error(
+          'Invalid value for field',
+          fieldKey,
+          newValue,
+          result.error,
+        );
+        console.error(z.prettifyError(result.error));
+        return;
+      }
       const oldValue = object.get(fieldKey as any);
       object.set(fieldKey as any, newValue);
       const now = Date.now();

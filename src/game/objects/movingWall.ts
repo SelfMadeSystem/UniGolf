@@ -9,10 +9,15 @@ import { Vector2 } from '@/utils/vec';
 import z from 'zod';
 
 export const MovingWallSchema = KineticSchema.extend({
-  moveTo: Vec2Schema.default(new Vector2(0, 0)).meta({
-    showInEditor: true,
-    relativeTo: 'pos',
-  }),
+  poses: z
+    .array(
+      Vec2Schema.default(new Vector2(0, 0)).meta({
+        showInEditor: true,
+        relativeTo: 'pos',
+      }),
+    )
+    .min(1)
+    .default([new Vector2(0, 0)]),
   speed: numberSchema.default(5),
   wallColor: rgbSchema.default('#388164'),
   wallOutlineColor: rgbSchema.default('#29694f'),
@@ -22,6 +27,7 @@ export class MovingWall extends KineticObject<typeof MovingWallSchema> {
   static override schema = MovingWallSchema;
   public moveFrom: Vector2 = new Vector2(0);
   public moveTo: Vector2 = new Vector2(0);
+  public moveIndex: number = 0;
 
   public get speed(): number {
     return this.data.speed;
@@ -31,6 +37,10 @@ export class MovingWall extends KineticObject<typeof MovingWallSchema> {
     super(options);
   }
 
+  nextPos(): Vector2 {
+    return this.data.poses[++this.moveIndex % this.data.poses.length]!;
+  }
+
   override tick(runtime: LevelRuntime): void {
     super.tick(runtime);
 
@@ -38,9 +48,8 @@ export class MovingWall extends KineticObject<typeof MovingWallSchema> {
 
     // if past moveTo, swap moveTo and moveFrom
     if (this.hasReached(this.moveTo)) {
-      const temp = this.moveTo;
-      this.moveTo = this.moveFrom;
-      this.moveFrom = temp;
+      this.moveFrom = this.moveTo;
+      this.moveTo = this.nextPos();
     }
     this.setVelocityTowards(this.moveTo, this.speed);
   }
@@ -69,6 +78,7 @@ export class MovingWall extends KineticObject<typeof MovingWallSchema> {
       ...super.getState(runtime),
       moveFrom: this.moveFrom,
       moveTo: this.moveTo,
+      moveIndex: this.moveIndex,
     };
   }
 
@@ -79,12 +89,14 @@ export class MovingWall extends KineticObject<typeof MovingWallSchema> {
     super.loadState(state, runtime);
     this.moveFrom = state.moveFrom as Vector2;
     this.moveTo = state.moveTo as Vector2;
+    this.moveIndex = state.moveIndex as number;
   }
 
   override sceneReset(runtime: LevelRuntime): void {
     super.sceneReset(runtime);
     this.moveFrom = new Vector2(0, 0);
-    this.moveTo = this.data.moveTo;
+    this.moveTo = this.data.poses[0]!;
+    this.moveIndex = 0;
     this.setVelocityTowards(this.moveTo, this.speed);
   }
 }

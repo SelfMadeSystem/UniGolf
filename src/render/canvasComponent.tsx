@@ -38,7 +38,6 @@ export function CanvasComponent() {
 
     return () => {
       resizeObserver.disconnect();
-      theRenderer.stop();
     };
   }, [canvasRef]);
 

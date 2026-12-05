@@ -16,10 +16,15 @@ import z from 'zod';
 
 export const DoorSchema = KineticSchema.extend({
   bounciness: numberSchema.default(1),
-  moveTo: Vec2Schema.default(new Vector2(0, 0)).meta({
-    showInEditor: true,
-    relativeTo: 'pos',
-  }),
+  poses: z
+    .array(
+      Vec2Schema.default(new Vector2(0, 0)).meta({
+        showInEditor: true,
+        relativeTo: 'pos',
+      }),
+    )
+    .min(1)
+    .default([new Vector2(0, 0)]),
   oneWay: booleanSchema.default(false),
   speed: numberSchema.default(5),
   wallColor: rgbSchema.default('#815b38'),
@@ -30,6 +35,7 @@ export class Door extends KineticObject<typeof DoorSchema> {
   static override schema = DoorSchema;
   public moveFrom: Vector2 = new Vector2(0);
   public moveTo: Vector2 = new Vector2(0);
+  public moveIndex: number = 0;
   public moving = false;
   public hasHit: boolean = false;
 
@@ -41,6 +47,10 @@ export class Door extends KineticObject<typeof DoorSchema> {
     super(options);
   }
 
+  nextPos(): Vector2 {
+    return this.data.poses[++this.moveIndex % this.data.poses.length]!;
+  }
+
   override tick(runtime: LevelRuntime): void {
     super.tick(runtime);
 
@@ -50,9 +60,8 @@ export class Door extends KineticObject<typeof DoorSchema> {
 
     // if past moveTo, swap moveTo and moveFrom
     if (this.hasReached(this.moveTo)) {
-      const temp = this.moveTo;
-      this.moveTo = this.moveFrom;
-      this.moveFrom = temp;
+      this.moveFrom = this.moveTo;
+      this.moveTo = this.nextPos();
       this.moving = false;
       this.velocity = new Vector2(0, 0);
     } else this.setVelocityTowards(this.moveTo, this.speed);
@@ -89,6 +98,7 @@ export class Door extends KineticObject<typeof DoorSchema> {
       moving: this.moving,
       moveFrom: this.moveFrom,
       moveTo: this.moveTo,
+      moveIndex: this.moveIndex,
       hasHit: this.hasHit,
     };
   }
@@ -100,6 +110,7 @@ export class Door extends KineticObject<typeof DoorSchema> {
     super.loadState(state, runtime);
     this.moving = state.moving as boolean;
     this.moveFrom = state.moveFrom as Vector2;
+    this.moveIndex = state.moveIndex as number;
     this.moveTo = state.moveTo as Vector2;
     this.hasHit = state.hasHit as boolean;
   }
@@ -108,7 +119,8 @@ export class Door extends KineticObject<typeof DoorSchema> {
     super.sceneReset(runtime);
     this.moving = false;
     this.moveFrom = new Vector2(0, 0);
-    this.moveTo = this.data.moveTo;
+    this.moveTo = this.data.poses[0]!;
+    this.moveIndex = 0;
     this.velocity = new Vector2(0, 0);
     this.hasHit = false;
   }

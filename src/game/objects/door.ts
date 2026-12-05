@@ -37,7 +37,7 @@ export class Door extends KineticObject<typeof DoorSchema> {
   public moveTo: Vector2 = new Vector2(0);
   public moveIndex: number = 0;
   public moving = false;
-  public hasHit: boolean = false;
+  public hitCount: number = 0;
 
   public get speed(): number {
     return this.data.speed;
@@ -68,9 +68,11 @@ export class Door extends KineticObject<typeof DoorSchema> {
   }
 
   override onCollision(rigidBody: RigidBody<any>): void {
-    if (this.data.oneWay && this.hasHit) return;
-    if (!this.moving) this.moving = true;
-    this.hasHit = true;
+    if (this.data.oneWay && this.hitCount === this.data.poses.length) return;
+    if (!this.moving) {
+      this.moving = true;
+      this.hitCount++;
+    }
   }
 
   override render(info: RenderInfo): Iterable<RenderPass> {
@@ -99,7 +101,7 @@ export class Door extends KineticObject<typeof DoorSchema> {
       moveFrom: this.moveFrom,
       moveTo: this.moveTo,
       moveIndex: this.moveIndex,
-      hasHit: this.hasHit,
+      hitCount: this.hitCount,
     };
   }
 
@@ -112,7 +114,7 @@ export class Door extends KineticObject<typeof DoorSchema> {
     this.moveFrom = state.moveFrom as Vector2;
     this.moveIndex = state.moveIndex as number;
     this.moveTo = state.moveTo as Vector2;
-    this.hasHit = state.hasHit as boolean;
+    this.hitCount = state.hitCount as number;
   }
 
   override sceneReset(runtime: LevelRuntime): void {
@@ -122,7 +124,7 @@ export class Door extends KineticObject<typeof DoorSchema> {
     this.moveTo = this.data.poses[0]!;
     this.moveIndex = 0;
     this.velocity = new Vector2(0, 0);
-    this.hasHit = false;
+    this.hitCount = 0;
   }
 }
 registerLevelObject('door', Door);

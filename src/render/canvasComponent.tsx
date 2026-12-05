@@ -1,22 +1,23 @@
 import { Renderer } from './renderer';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
 export function CanvasComponent() {
-  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
-  const [renderer, setRenderer] = useState<Renderer | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const rendererRef = useRef<Renderer | null>(null);
 
   useEffect(() => {
+    const canvas = canvasRef.current;
     if (!canvas) return;
 
     let theRenderer: Renderer;
 
-    if (!renderer) {
+    if (!rendererRef.current) {
       const newRenderer = new Renderer(canvas);
       newRenderer.start();
       theRenderer = newRenderer;
-      setRenderer(newRenderer);
+      rendererRef.current = newRenderer;
     } else {
-      theRenderer = renderer;
+      theRenderer = rendererRef.current;
     }
 
     const handleResize = () => {
@@ -37,8 +38,9 @@ export function CanvasComponent() {
 
     return () => {
       resizeObserver.disconnect();
+      theRenderer.stop();
     };
-  }, [canvas]);
+  }, [canvasRef]);
 
-  return <canvas ref={setCanvas} className="absolute inset-0 h-full w-full" />;
+  return <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />;
 }

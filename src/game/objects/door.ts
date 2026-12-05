@@ -3,6 +3,7 @@ import { registerLevelObject } from '../levelObjectRegistry';
 import { KineticObject, KineticSchema } from './kineticObject';
 import type { PathInfo } from './levelObject';
 import type { RigidBody } from './rigidBody';
+import type { Triggerable } from './triggerable';
 import type { LevelRuntime } from '@/game/levelRuntime';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
 import {
@@ -26,12 +27,16 @@ export const DoorSchema = KineticSchema.extend({
     .min(1)
     .default([new Vector2(0, 0)]),
   oneWay: booleanSchema.default(false),
+  hitTrigger: booleanSchema.default(true),
   speed: numberSchema.default(5),
   wallColor: rgbSchema.default('#815b38'),
   wallOutlineColor: rgbSchema.default('#694829'),
 });
 
-export class Door extends KineticObject<typeof DoorSchema> {
+export class Door
+  extends KineticObject<typeof DoorSchema>
+  implements Triggerable
+{
   static override schema = DoorSchema;
   public moveFrom: Vector2 = new Vector2(0);
   public moveTo: Vector2 = new Vector2(0);
@@ -45,6 +50,16 @@ export class Door extends KineticObject<typeof DoorSchema> {
 
   constructor(options: z.input<typeof DoorSchema>) {
     super(options);
+  }
+
+  trigger(runtime: LevelRuntime): void {
+    if (
+      this.moving ||
+      (this.data.oneWay && this.hitCount === this.data.poses.length)
+    )
+      return;
+    this.moving = true;
+    this.hitCount++;
   }
 
   nextPos(): Vector2 {
@@ -67,12 +82,9 @@ export class Door extends KineticObject<typeof DoorSchema> {
     } else this.setVelocityTowards(this.moveTo, this.speed);
   }
 
-  override onCollision(rigidBody: RigidBody<any>): void {
-    if (this.data.oneWay && this.hitCount === this.data.poses.length) return;
-    if (!this.moving) {
-      this.moving = true;
-      this.hitCount++;
-    }
+  override onCollision(rigidBody: RigidBody<any>, runtime: LevelRuntime): void {
+    if (!this.data.hitTrigger) return;
+    this.trigger(runtime);
   }
 
   override render(info: RenderInfo): Iterable<RenderPass> {

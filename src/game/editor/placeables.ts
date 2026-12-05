@@ -2,6 +2,7 @@ import { Ball } from '../objects/ball';
 import { Boost } from '../objects/boost';
 import { BouncyWall } from '../objects/bouncyWall';
 import { BreakableWall } from '../objects/breakableWall';
+import { Button } from '../objects/button';
 import { ConveyorBelt } from '../objects/conveyorBelt';
 import { Door } from '../objects/door';
 import { Floor } from '../objects/floor';
@@ -172,6 +173,19 @@ export const placeableGroups: PlaceableGroup[] = [
       id: 'floor',
       name: 'Floor',
       clazz: Floor,
+    }),
+  ),
+  createPlaceableGroup(
+    {
+      id: 'button',
+      name: 'Button',
+      icon: 'ph:button-light',
+      clazz: Button,
+    },
+    createShapeVariations({
+      id: 'button',
+      name: 'Button',
+      clazz: Button,
     }),
   ),
   createPlaceableGroup(

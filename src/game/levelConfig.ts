@@ -39,6 +39,7 @@ export const levelConfigSchema = z.object({
   shadowColor: stringSchema.default('#00000019'),
   outlineWidth: numberSchema.nonnegative().default(2),
   wallHeight: numberSchema.nonnegative().default(4),
+  buttonHeight: numberSchema.nonnegative().default(4),
   shadowWidth: numberSchema.nonnegative().default(4),
   waterWallHeight: numberSchema.nonnegative().default(8),
   dragCoefficient: numberSchema.nonnegative().default(0.99),

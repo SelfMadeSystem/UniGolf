@@ -27,7 +27,7 @@ import {
 } from '@/utils/data';
 import { excludeShape, unionPolygons } from '@/utils/shapeUtils';
 import { Vector2 } from '@/utils/vec';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import z, { ZodArray } from 'zod';
 
 // showInEditor meta: when true, display a picker button to set Vec2 from scene
@@ -504,6 +504,14 @@ function ObjectIdField({
   const ofType = meta?.ofType;
   const ObjectClass =
     typeof ofType === 'string' ? getLevelObjectClass(ofType) : null;
+  const filter = useMemo(
+    () =>
+      (meta?.filter ??
+        (ObjectClass
+          ? (obj: LevelObject<any>) => obj instanceof ObjectClass
+          : () => true)) as (obj: LevelObject<any>) => obj is LevelObject<any>,
+    [meta, ObjectClass],
+  );
   const [isPicking, setIsPicking] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
 
@@ -536,9 +544,7 @@ function ObjectIdField({
     const restoreMode = editManager.currentMode;
     const som = new SelectObjectMode(
       editManager,
-      (ObjectClass
-        ? (obj: LevelObject<any>) => obj instanceof ObjectClass
-        : () => true) as (obj: LevelObject<any>) => obj is LevelObject<any>,
+      filter,
       object => onChange(object.id),
       () => {
         setIsPicking(false);
@@ -553,7 +559,7 @@ function ObjectIdField({
     editManager.overrideMode = true;
 
     setIsPicking(true);
-  }, [ObjectClass, onChange, isPicking, levelScene]);
+  }, [levelScene, filter, isPicking, onChange]);
 
   return (
     <div className="flex items-center gap-2">
@@ -571,7 +577,6 @@ function ObjectIdField({
         type="button"
         className="rounded bg-gray-700 px-2 py-1 text-white disabled:cursor-not-allowed disabled:bg-gray-800"
         onClick={startPicker}
-        disabled={!ObjectClass}
         title={
           isPicking
             ? 'Cancel picking'

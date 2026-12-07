@@ -15,11 +15,15 @@ import { Vector2 } from '@/utils/vec';
 import z from 'zod';
 
 export const PolyObjectSchema = LevelObjectSchema.extend({
-  scale: Vec2Schema.default(new Vector2(40, 40)).meta({
-    showInEditor: true,
-    relativeTo: 'pos',
-    multiplier: 0.5,
-  }),
+  scale: Vec2Schema.refine(v => v.x !== 0 && v.y !== 0, {
+    error: 'Scale cannot have zero components',
+  })
+    .default(new Vector2(40, 40))
+    .meta({
+      showInEditor: true,
+      relativeTo: 'pos',
+      multiplier: 0.5,
+    }),
   shape: polyShapeSchema.default('rectangle'),
   rotation: rotationSchema.default(0),
   bounciness: numberSchema.nonnegative().default(1).meta({ step: 0.1 }),

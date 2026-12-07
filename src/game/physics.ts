@@ -178,12 +178,11 @@ export function resolveKinematicCollision(
   if (velAlongNormal > 0) return;
   const bodyNormal = body.velocity.dot(normal);
   const surfaceNormal = object.velocity.dot(normal);
-  const transfer = 0.8;
 
   const outgoingNormal = Math.max(
     surfaceNormal,
     -object.bounciness * bodyNormal +
-      transfer * (1 + object.bounciness) * surfaceNormal,
+      object.transfer * (1 + object.bounciness) * surfaceNormal,
   );
 
   body.velocity = body.velocity.add(normal.mult(outgoingNormal - bodyNormal));

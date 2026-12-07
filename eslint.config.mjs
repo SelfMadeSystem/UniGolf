@@ -11,10 +11,6 @@ export default [
       ecmaVersion: 'latest',
       sourceType: 'module',
       globals: globals.browser,
-      parserOptions: {
-        // Optional: only needed if you use type-aware rules
-        // projectService: true,
-      },
     },
     plugins: {
       'react-hooks': reactHooks,

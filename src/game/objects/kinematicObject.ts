@@ -6,8 +6,12 @@ import { Vector2 } from '@/utils/vec';
 import z from 'zod';
 
 export const KinematicSchema = PolyObjectSchema.extend({
-  bounciness: numberSchema.default(1.0),
-  transfer: numberSchema.default(0.5),
+  bounciness: numberSchema.default(1.0).meta({
+    step: 0.1,
+  }),
+  transfer: numberSchema.default(0.8).meta({
+    step: 0.1,
+  }),
 });
 
 export abstract class KinematicObject<
@@ -46,6 +50,10 @@ export abstract class KinematicObject<
   public override set pos(value: Vector2) {
     console.warn("Shouldn't set pos...");
     this.posDelta = value.sub(this.data.position);
+  }
+
+  public get transfer(): number {
+    return this.data.transfer;
   }
 
   constructor(options: z.input<SchemaType>) {

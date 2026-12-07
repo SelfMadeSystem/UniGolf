@@ -2,9 +2,11 @@ import { LAYERS, defaultLevelConfig } from '../levelConfig';
 import { registerLevelObject } from '../levelObjectRegistry';
 import type { PathInfo } from './levelObject';
 import { PolyObject, PolyObjectSchema } from './polyObject';
+import { MAX_CANVAS_DIM, getCacheCanvas } from '@/render/canvasCache';
 import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
 import { floorShapeSchema, numberSchema, rgbSchema } from '@/utils/data';
 import { calculateScaleFactor } from '@/utils/drawUtils';
+import { path2d } from '@/utils/pathUtils';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
 
@@ -23,7 +25,6 @@ export const FloorSchema = PolyObjectSchema.extend({
 
 export class Floor extends PolyObject<typeof FloorSchema> {
   static override schema = FloorSchema;
-  static readonly MAX_CANVAS_DIM = 4096;
 
   private _floorShapeSize: Vector2 | null = null;
 
@@ -66,16 +67,7 @@ export class Floor extends PolyObject<typeof FloorSchema> {
     };
   }
 
-  // Pattern drawing remains on the object for now; its cache belongs to the view.
-  *renderManual(
-    { dprZoom, visibleArea }: RenderInfo,
-    getShapeCache: (
-      polys: Vector2[][],
-      color: string,
-      size: Vector2,
-      scale: number,
-    ) => HTMLCanvasElement,
-  ): Iterable<RenderPass> {
+  *renderManual({ dprZoom, visibleArea }: RenderInfo): Iterable<RenderPass> {
     const path = this.getPath();
 
     yield pass(LAYERS.FLOOR, ctx => {
@@ -99,9 +91,13 @@ export class Floor extends PolyObject<typeof FloorSchema> {
       ctx.save();
       ctx.clip(path);
 
-      const shapeCanvas = getShapeCache(
-        this.data.floorShape,
-        this.data.floorColor,
+      const { floorShape, floorColor } = this.data;
+      const shapeCanvas = getCacheCanvas(
+        `floor:${floorShape.toString()}:${floorColor}`,
+        (cctx, scale) => {
+          cctx.fillStyle = floorColor;
+          cctx.fill(path2d(floorShape, scale));
+        },
         this.floorShapeSize,
         dprZoom,
       );
@@ -151,7 +147,7 @@ export class Floor extends PolyObject<typeof FloorSchema> {
         const scale = calculateScaleFactor(
           this.floorShapeSize,
           dprZoom,
-          Floor.MAX_CANVAS_DIM,
+          MAX_CANVAS_DIM,
         );
         pattern.setTransform(
           new DOMMatrix()

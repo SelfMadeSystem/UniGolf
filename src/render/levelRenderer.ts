@@ -12,9 +12,7 @@ import {
   pass,
   renderDrawables,
 } from '@/render/drawable';
-import { calculateScaleFactor } from '@/utils/drawUtils';
-import { generatePathsFromPolys, path2d } from '@/utils/pathUtils';
-import type { Vector2 } from '@/utils/vec';
+import { generatePathsFromPolys } from '@/utils/pathUtils';
 
 abstract class BatchedRenderer<T extends PolyObject<any>> implements Drawable {
   protected readonly batch: BatchObjectRenderer<T>;
@@ -65,10 +63,6 @@ abstract class BatchedRenderer<T extends PolyObject<any>> implements Drawable {
 }
 
 class FloorRenderer extends BatchedRenderer<Floor> {
-  // Kept per view for simple ownership, even though pattern canvases could be shared.
-  private readonly shapeCache = new Map<string, HTMLCanvasElement>();
-  private readonly maxCacheSize = 32;
-
   constructor() {
     super(floor => floor.get('floorColor'));
   }
@@ -79,7 +73,7 @@ class FloorRenderer extends BatchedRenderer<Floor> {
 
   override *render(info: RenderInfo): Iterable<RenderPass> {
     for (const floor of this.manual) {
-      yield* floor.renderManual(info, this.getShapeCache);
+      yield* floor.renderManual(info);
     }
     for (const [color, paths] of this.batch.getPaths(info.visibleArea)) {
       yield pass(LAYERS.FLOOR, ctx => {
@@ -87,44 +81,6 @@ class FloorRenderer extends BatchedRenderer<Floor> {
         for (const [path] of paths) ctx.fill(path);
       });
     }
-  }
-
-  private readonly getShapeCache = (
-    polys: Vector2[][],
-    color: string,
-    size: Vector2,
-    scale: number,
-  ): HTMLCanvasElement => {
-    scale = calculateScaleFactor(size, scale, Floor.MAX_CANVAS_DIM);
-    const key = `${polys}:${color}:${size.s}:${scale}`;
-    const cached = this.shapeCache.get(key);
-    if (cached) {
-      this.shapeCache.delete(key);
-      this.shapeCache.set(key, cached);
-      return cached;
-    }
-    const canvas = document.createElement('canvas');
-    canvas.width = size.x * scale;
-    canvas.height = size.y * scale;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Failed to create floor pattern context');
-    ctx.fillStyle = color;
-    ctx.fill(path2d(polys, scale));
-    this.shapeCache.set(key, canvas);
-    while (this.shapeCache.size > this.maxCacheSize) {
-      const oldest = this.shapeCache.keys().next().value!;
-      const old = this.shapeCache.get(oldest)!;
-      old.width = old.height = 0;
-      this.shapeCache.delete(oldest);
-    }
-    return canvas;
-  };
-
-  override dispose(): void {
-    super.dispose();
-    for (const canvas of this.shapeCache.values())
-      canvas.width = canvas.height = 0;
-    this.shapeCache.clear();
   }
 }
 

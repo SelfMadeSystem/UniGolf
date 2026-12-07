@@ -17,8 +17,8 @@ export type PathInfo = {
   outlineLayer?: number;
   heightLayer?: number;
   fillLayer: number;
-  outlineColor?: string;
-  fillColor: string;
+  outlineColor?: string | CanvasGradient | CanvasPattern;
+  fillColor: string | CanvasGradient | CanvasPattern;
   height?: number;
   shadow?: boolean;
   outline?: number;

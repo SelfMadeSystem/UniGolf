@@ -9,6 +9,7 @@
     "@trivago/prettier-plugin-sort-imports",
     "prettier-plugin-tailwindcss"
   ],
+  "importOrderParserPlugins": ["typescript", "decorators-legacy"],
   "importOrderSortSpecifiers": true,
   "importOrderGroupNamespaceSpecifiers": true
 }

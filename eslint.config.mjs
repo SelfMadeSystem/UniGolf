@@ -1,22 +1,20 @@
 import tsParser from '@typescript-eslint/parser';
-import eslintConfigPrettier from 'eslint-config-prettier';
 import eslintPluginPrettier from 'eslint-plugin-prettier/recommended';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 
 export default [
   {
+    files: ['**/*.{ts,tsx}'],
     languageOptions: {
       parser: tsParser,
       ecmaVersion: 'latest',
       sourceType: 'module',
-    },
-  },
-  {
-    files: ['**/*.{ts,tsx}'],
-    languageOptions: {
-      ecmaVersion: 2020,
       globals: globals.browser,
+      parserOptions: {
+        // Optional: only needed if you use type-aware rules
+        // projectService: true,
+      },
     },
     plugins: {
       'react-hooks': reactHooks,
@@ -25,6 +23,5 @@ export default [
       ...reactHooks.configs.recommended.rules,
     },
   },
-  eslintConfigPrettier,
   eslintPluginPrettier,
 ];

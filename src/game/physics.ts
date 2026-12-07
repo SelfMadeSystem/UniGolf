@@ -174,11 +174,17 @@ export function resolveKineticCollision(
   const vRelBefore = body.velocity.sub(object.velocity);
   const velAlongNormal = vRelBefore.dot(normal);
   if (velAlongNormal > 0) return;
+  const bodyNormal = body.velocity.dot(normal);
+  const surfaceNormal = object.velocity.dot(normal);
+  const transfer = 0.8;
 
-  const vRelAfter = vRelBefore.sub(
-    normal.mult((1 + object.bounciness) * velAlongNormal),
+  const outgoingNormal = Math.max(
+    surfaceNormal,
+    -object.bounciness * bodyNormal +
+      transfer * (1 + object.bounciness) * surfaceNormal,
   );
-  body.velocity = vRelAfter.add(object.velocity);
+
+  body.velocity = body.velocity.add(normal.mult(outgoingNormal - bodyNormal));
   if (!body.getConstraint()) object.onCollision(body, runtime);
 }
 

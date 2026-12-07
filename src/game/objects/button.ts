@@ -20,10 +20,14 @@ export const ButtonSchema = PolyObjectSchema.extend({
   buttonPressedColor: rgbSchema.default('#520202'),
   buttonShadeColor: rgbSchema.default('#520000'),
   buttonOutlineColor: rgbSchema.default('#555555'),
-  once: booleanSchema.default(false),
-  trigger: objectIdSchema.optional().meta({
-    filter: (obj: LevelObject<any>) => 'trigger' in obj,
-  }),
+  once: booleanSchema.default(true),
+  triggers: z
+    .array(
+      objectIdSchema.optional().meta({
+        filter: (obj: LevelObject<any>) => 'trigger' in obj,
+      }),
+    )
+    .default([]),
 });
 
 export class Button extends PolyObject<typeof ButtonSchema> {
@@ -60,12 +64,13 @@ export class Button extends PolyObject<typeof ButtonSchema> {
       if (this.pressed) return;
       this.pressed = true;
     }
-    const triggerId = this.data.trigger;
-    if (!triggerId) return;
-    const trigger = runtime.objects.getById(triggerId);
-    if (!trigger) return;
-    if (!('trigger' in trigger)) return;
-    (trigger as Triggerable).trigger(runtime);
+    for (const triggerId of this.data.triggers) {
+      if (!triggerId) continue;
+      const trigger = runtime.objects.getById(triggerId);
+      if (!trigger) continue;
+      if (!('trigger' in trigger)) continue;
+      (trigger as Triggerable).trigger(runtime);
+    }
   }
 
   override tick(runtime: LevelRuntime): void {

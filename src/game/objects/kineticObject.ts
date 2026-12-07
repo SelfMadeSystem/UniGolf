@@ -6,7 +6,8 @@ import { Vector2 } from '@/utils/vec';
 import z from 'zod';
 
 export const KineticSchema = PolyObjectSchema.extend({
-  bounciness: numberSchema.default(0.5),
+  bounciness: numberSchema.default(1.0),
+  transfer: numberSchema.default(0.5),
 });
 
 export abstract class KineticObject<

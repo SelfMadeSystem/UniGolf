@@ -15,7 +15,7 @@ const cache = new Map<string, HTMLCanvasElement>();
  */
 export function getCacheCanvas(
   key: string,
-  draw: (ctx: CanvasRenderingContext2D, scale: number) => void,
+  draw: (ctx: CanvasRenderingContext2D, scale: number, size: Vector2) => void,
   size: Vector2,
   scale: number,
 ): HTMLCanvasElement {
@@ -28,11 +28,12 @@ export function getCacheCanvas(
     return cached;
   }
   const canvas = document.createElement('canvas');
-  canvas.width = size.x * scale;
-  canvas.height = size.y * scale;
+  size = size.mult(scale);
+  canvas.width = size.x;
+  canvas.height = size.y;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Failed to create cache canvas context');
-  draw(ctx, scale);
+  draw(ctx, scale, size);
   cache.set(fullKey, canvas);
   while (cache.size > MAX_CACHE_SIZE) {
     const oldest = cache.keys().next().value!;

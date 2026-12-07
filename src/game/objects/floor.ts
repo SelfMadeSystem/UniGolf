@@ -5,7 +5,10 @@ import { PolyObject, PolyObjectSchema } from './polyObject';
 import { MAX_CANVAS_DIM, getCacheCanvas } from '@/render/canvasCache';
 import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
 import { floorShapeSchema, numberSchema, rgbSchema } from '@/utils/data';
-import { calculateScaleFactor } from '@/utils/drawUtils';
+import {
+  calculateScaleFactor,
+  createRepeatingPattern,
+} from '@/utils/drawUtils';
 import { path2d } from '@/utils/pathUtils';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
@@ -142,42 +145,19 @@ export class Floor extends PolyObject<typeof FloorSchema> {
         stepY,
       );
 
-      const pattern = ctx.createPattern(shapeCanvas, 'repeat');
-      if (pattern) {
-        const scale = calculateScaleFactor(
-          this.floorShapeSize,
-          dprZoom,
-          MAX_CANVAS_DIM,
-        );
-        pattern.setTransform(
-          new DOMMatrix()
-            .translate(
-              ...this.pos.mod(this.floorShapeSize).sub(
-                this.scale
-                  .map(v => (Math.abs(v) >= 1e10 ? 0 : Math.abs(v)))
-                  .div(2)
-                  .mod(this.floorShapeSize),
-              ).a,
-            )
-            .scale(1 / scale),
-        );
-
-        ctx.fillStyle = pattern;
-        ctx.fillRect(startX, startY, endX - startX, endY - startY);
-      } else {
-        // console.warn('Failed to create pattern, falling back to manual tiling');
-        for (let y = startY; y < endY; y += stepY) {
-          for (let x = startX; x < endX; x += stepX) {
-            ctx.drawImage(
-              shapeCanvas,
-              x,
-              y,
-              this.floorShapeSize.x,
-              this.floorShapeSize.y,
-            );
-          }
-        }
-      }
+      const pattern = createRepeatingPattern(
+        shapeCanvas,
+        dprZoom,
+        this.floorShapeSize,
+        this.pos.mod(this.floorShapeSize).sub(
+          this.scale
+            .map(v => (Math.abs(v) >= 1e10 ? 0 : Math.abs(v)))
+            .div(2)
+            .mod(this.floorShapeSize),
+        ),
+      );
+      ctx.fillStyle = pattern;
+      ctx.fillRect(startX, startY, endX - startX, endY - startY);
       ctx.restore();
     });
   }

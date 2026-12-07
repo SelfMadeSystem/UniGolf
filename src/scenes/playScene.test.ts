@@ -43,7 +43,7 @@ describe('play scene checkpoints', () => {
     const wall = new MovingWall({
       poses: [new Vector2(10, 0), new Vector2(0, 0)],
     });
-    const door = new Door({ moveTo: new Vector2(0, 10) });
+    const door = new Door({ poses: [new Vector2(0, 10)] });
     const ball = new Ball({ velocity: new Vector2(1, 0) });
     const level: LevelDefinition = {
       objects: [tee, wall, door, ball],
@@ -54,7 +54,7 @@ describe('play scene checkpoints', () => {
 
     wall.set('poses', [new Vector2(30, 40), new Vector2(0, 0)]);
     wall.set('speed', 10);
-    door.set('moveTo', new Vector2(0, 50));
+    door.set('poses', [new Vector2(0, 50)]);
     ball.set('velocity', new Vector2(2, 3));
 
     const play = new PlayScene(level);

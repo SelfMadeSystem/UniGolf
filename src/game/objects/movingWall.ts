@@ -1,6 +1,6 @@
 import { LAYERS } from '../levelConfig';
 import { registerLevelObject } from '../levelObjectRegistry';
-import { KineticObject, KineticSchema } from './kineticObject';
+import { KinematicObject, KinematicSchema } from './kinematicObject';
 import type { PathInfo } from './levelObject';
 import type { LevelRuntime } from '@/game/levelRuntime';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
@@ -8,7 +8,7 @@ import { Vec2Schema, numberSchema, rgbSchema } from '@/utils/data';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
 
-export const MovingWallSchema = KineticSchema.extend({
+export const MovingWallSchema = KinematicSchema.extend({
   poses: z
     .array(
       Vec2Schema.default(new Vector2(0, 0)).meta({
@@ -23,7 +23,7 @@ export const MovingWallSchema = KineticSchema.extend({
   wallOutlineColor: rgbSchema.default('#29694f'),
 });
 
-export class MovingWall extends KineticObject<typeof MovingWallSchema> {
+export class MovingWall extends KinematicObject<typeof MovingWallSchema> {
   static override schema = MovingWallSchema;
   public moveFrom: Vector2 = new Vector2(0);
   public moveTo: Vector2 = new Vector2(0);

@@ -5,15 +5,15 @@ import { numberSchema } from '@/utils/data';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
 
-export const KineticSchema = PolyObjectSchema.extend({
+export const KinematicSchema = PolyObjectSchema.extend({
   bounciness: numberSchema.default(1.0),
   transfer: numberSchema.default(0.5),
 });
 
-export abstract class KineticObject<
-  SchemaType extends typeof KineticSchema = typeof KineticSchema,
+export abstract class KinematicObject<
+  SchemaType extends typeof KinematicSchema = typeof KinematicSchema,
 > extends PolyObject<SchemaType> {
-  static override schema = KineticSchema;
+  static override schema = KinematicSchema;
 
   public prevPos: Vector2;
   public renderPos: Vector2;

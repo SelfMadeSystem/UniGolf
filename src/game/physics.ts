@@ -5,7 +5,7 @@ import {
   rigidBodyCollision,
 } from './collisionMath';
 import type { LevelRuntime } from './levelRuntime';
-import { KineticObject } from './objects/kineticObject';
+import { KinematicObject } from './objects/kinematicObject';
 import type { LevelObject } from './objects/levelObject';
 import { PolyObject } from './objects/polyObject';
 import { RigidBody } from './objects/rigidBody';
@@ -31,13 +31,14 @@ export type PolyCollision = SimpleCollision & {
   object: PolyObject<any>;
 };
 
-export type KineticCollision = SimpleCollision & {
-  kind: 'kinetic';
+export type KinematicCollision = SimpleCollision & {
+  kind: 'kinematic';
   body: RigidBody<any>;
-  object: KineticObject<any>;
+  object: KinematicObject<any>;
 };
 
-export type ObjectCollision = RigidCollision | PolyCollision | KineticCollision;
+export type ObjectCollision =
+  RigidCollision | PolyCollision | KinematicCollision;
 
 function getRigidCollision(
   info: RigidBodyInfo,
@@ -59,11 +60,11 @@ function getRigidCollision(
   return { ...result, body: body, object: obj, kind: 'rigid' };
 }
 
-function getKineticCollision(
+function getKinematicCollision(
   info: RigidBodyInfo,
   body: RigidBody,
-  obj: KineticObject,
-): KineticCollision | undefined {
+  obj: KinematicObject,
+): KinematicCollision | undefined {
   if (!obj.isSolid) return;
   if (!body.getMovementAABB().intersects(obj.getMovementAABB())) return;
   const result = polyCollision(
@@ -74,7 +75,7 @@ function getKineticCollision(
     obj.getSegments(),
   );
   if (!result) return;
-  return { ...result, body, object: obj, kind: 'kinetic' };
+  return { ...result, body, object: obj, kind: 'kinematic' };
 }
 
 function getPolyCollision(
@@ -95,7 +96,8 @@ function getCollision(
   obj: LevelObject<any>,
 ): ObjectCollision | undefined {
   if (obj instanceof RigidBody) return getRigidCollision(info, body, obj);
-  if (obj instanceof KineticObject) return getKineticCollision(info, body, obj);
+  if (obj instanceof KinematicObject)
+    return getKinematicCollision(info, body, obj);
   if (obj instanceof PolyObject) return getPolyCollision(info, body, obj);
 }
 
@@ -166,8 +168,8 @@ export function resolvePolyCollision(
   if (!body.getConstraint()) object.onCollision(body, runtime);
 }
 
-export function resolveKineticCollision(
-  collision: KineticCollision,
+export function resolveKinematicCollision(
+  collision: KinematicCollision,
   runtime: LevelRuntime,
 ): void {
   const { body, normal, object } = collision;
@@ -199,8 +201,8 @@ export function resolveCollision(
     case 'poly':
       resolvePolyCollision(collision, runtime);
       break;
-    case 'kinetic':
-      resolveKineticCollision(collision, runtime);
+    case 'kinematic':
+      resolveKinematicCollision(collision, runtime);
       break;
   }
 }
@@ -262,7 +264,7 @@ function resetPhysicsProperties(level: LevelRuntime) {
     obj.startTickPos = obj.pos;
     obj.velocityAccum = new Vector2(0, 0);
   }
-  for (const obj of level.objects.getByType<KineticObject>(KineticObject)) {
+  for (const obj of level.objects.getByType<KinematicObject>(KinematicObject)) {
     obj.startTickPos = obj.posDelta;
     obj.velocityAccum = new Vector2(0, 0);
   }
@@ -273,7 +275,7 @@ function moveBodies(level: LevelRuntime, step: number) {
     obj.velocityAccum = obj.velocityAccum.add(obj.velocity.mult(step));
     obj.pos = obj.startTickPos.add(obj.velocityAccum);
   }
-  for (const obj of level.objects.getByType<KineticObject>(KineticObject)) {
+  for (const obj of level.objects.getByType<KinematicObject>(KinematicObject)) {
     obj.velocityAccum = obj.velocityAccum.add(obj.velocity.mult(step));
     obj.posDelta = obj.startTickPos.add(obj.velocityAccum);
   }

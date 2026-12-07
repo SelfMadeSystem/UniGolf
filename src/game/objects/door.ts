@@ -1,6 +1,6 @@
 import { LAYERS } from '../levelConfig';
 import { registerLevelObject } from '../levelObjectRegistry';
-import { KineticObject, KineticSchema } from './kineticObject';
+import { KinematicObject, KinematicSchema } from './kinematicObject';
 import type { PathInfo } from './levelObject';
 import type { RigidBody } from './rigidBody';
 import type { Triggerable } from './triggerable';
@@ -15,7 +15,7 @@ import {
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
 
-export const DoorSchema = KineticSchema.extend({
+export const DoorSchema = KinematicSchema.extend({
   bounciness: numberSchema.default(1),
   poses: z
     .array(
@@ -34,7 +34,7 @@ export const DoorSchema = KineticSchema.extend({
 });
 
 export class Door
-  extends KineticObject<typeof DoorSchema>
+  extends KinematicObject<typeof DoorSchema>
   implements Triggerable
 {
   static override schema = DoorSchema;

@@ -133,14 +133,14 @@ export class Floor extends PolyObject<typeof FloorSchema> {
 
       const [startX, endX] = getAxisRange(
         this.pos.x,
-        this.scale.x,
+        Math.abs(this.scale.x),
         visibleArea.left,
         visibleArea.right,
         stepX,
       );
       const [startY, endY] = getAxisRange(
         this.pos.y,
-        this.scale.y,
+        Math.abs(this.scale.y),
         visibleArea.top,
         visibleArea.bottom,
         stepY,
@@ -158,7 +158,7 @@ export class Floor extends PolyObject<typeof FloorSchema> {
             .translate(
               ...this.pos.mod(this.floorShapeSize).sub(
                 this.scale
-                  .map(v => (Math.abs(v) >= 1e10 ? 0 : v))
+                  .map(v => (Math.abs(v) >= 1e10 ? 0 : Math.abs(v)))
                   .div(2)
                   .mod(this.floorShapeSize),
               ).a,

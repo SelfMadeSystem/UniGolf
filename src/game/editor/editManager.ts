@@ -166,14 +166,22 @@ export class EditManager implements Drawable, PointerEventHandler {
     );
   }
 
-  public transformSelectionAABB(sourceAABB: AABB, targetAABB: AABB): void {
+  public transformSelectionAABB(
+    sourceAABB: AABB,
+    targetAABB: AABB,
+    flip = new Vector2(1, 1),
+  ): void {
     if (this.selectedObjectsInternal.size === 0) return;
 
     const sourceSize = sourceAABB.size;
     const targetSize = targetAABB.size;
     const scale = new Vector2(
-      sourceSize.x === 0 ? 1 : targetSize.x / sourceSize.x,
-      sourceSize.y === 0 ? 1 : targetSize.y / sourceSize.y,
+      sourceSize.x === 0 ? 1 : (targetSize.x / sourceSize.x) * flip.x,
+      sourceSize.y === 0 ? 1 : (targetSize.y / sourceSize.y) * flip.y,
+    );
+    const targetOrigin = new Vector2(
+      flip.x < 0 ? targetAABB.br.x : targetAABB.tl.x,
+      flip.y < 0 ? targetAABB.br.y : targetAABB.tl.y,
     );
 
     if (this.selectedObjectsInternal.size === 1) {
@@ -183,16 +191,16 @@ export class EditManager implements Drawable, PointerEventHandler {
       obj.editorScale(scale);
       const newSize = obj.getAABB().size;
       const newScale = new Vector2(
-        ogSize.x === 0 ? 1 : newSize.x / ogSize.x,
-        ogSize.y === 0 ? 1 : newSize.y / ogSize.y,
+        ogSize.x === 0 ? 1 : (newSize.x / ogSize.x) * flip.x,
+        ogSize.y === 0 ? 1 : (newSize.y / ogSize.y) * flip.y,
       );
-      obj.set('position', (obj.pos = targetAABB.tl.add(relPos.mult(newScale))));
+      obj.set('position', (obj.pos = targetOrigin.add(relPos.mult(newScale))));
       return;
     }
 
     for (const obj of this.selectedObjectsInternal) {
       const relPos = obj.pos.sub(sourceAABB.tl);
-      obj.set('position', (obj.pos = targetAABB.tl.add(relPos.mult(scale))));
+      obj.set('position', (obj.pos = targetOrigin.add(relPos.mult(scale))));
       obj.editorScale(scale);
     }
   }

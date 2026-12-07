@@ -130,7 +130,10 @@ export abstract class CircleObject<
   onIntersects(rigidBody: RigidBody<any>, runtime: LevelRuntime): void {}
 
   override editorScale(scale: Vector2): void {
-    // @ts-expect-error abstract classes don't work well with generic schemas
-    this.set('radius', (this.radius * (scale.x + scale.y)) / 2);
+    this.set(
+      // @ts-expect-error abstract classes don't work well with generic schemas
+      'radius',
+      (this.radius * (Math.abs(scale.x) + Math.abs(scale.y))) / 2,
+    );
   }
 }

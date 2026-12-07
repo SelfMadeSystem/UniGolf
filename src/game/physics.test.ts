@@ -44,6 +44,18 @@ function body(x: number, y: number, vx: number, vy: number, radius = 1) {
 }
 
 describe('continuous collision detection', () => {
+  test.each([
+    new Vector2(40, 40),
+    new Vector2(-40, 40),
+    new Vector2(40, -40),
+    new Vector2(-40, -40),
+  ])('keeps mirrored polygon faces outward for scale %s', scale => {
+    const wall = new Wall({ scale });
+    const hit = polyCollision(body(0, -30, 0, 20), wall.getSegments());
+    expect(hit?.normal.x).toBeCloseTo(0);
+    expect(hit?.normal.y).toBeCloseTo(-1);
+  });
+
   test('finds a head-on ball collision using relative velocity', () => {
     const collision = rigidBodyCollision(body(0, 0, 3, 0), body(6, 0, -1, 0));
     expect(collision?.step).toBeCloseTo(1);

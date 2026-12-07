@@ -204,53 +204,57 @@ describe('level renderer', () => {
     renderer.dispose();
   });
 
-  test('owns and disposes patterned-floor canvases per view', () => {
-    const originalDocument = Object.getOwnPropertyDescriptor(
-      globalThis,
-      'document',
-    );
-    const canvases: { width: number; height: number }[] = [];
-    Object.defineProperty(globalThis, 'document', {
-      configurable: true,
-      value: {
-        createElement() {
-          const element = {
-            width: 0,
-            height: 0,
-            getContext: () => ({ fillStyle: '', fill() {} }),
-          };
-          canvases.push(element);
-          return element;
+  test.each([new Vector2(40, 40), new Vector2(-40, 40), new Vector2(40, -40)])(
+    'owns and disposes patterned-floor canvases per view with scale %s',
+    scale => {
+      const originalDocument = Object.getOwnPropertyDescriptor(
+        globalThis,
+        'document',
+      );
+      const canvases: { width: number; height: number }[] = [];
+      Object.defineProperty(globalThis, 'document', {
+        configurable: true,
+        value: {
+          createElement() {
+            const element = {
+              width: 0,
+              height: 0,
+              getContext: () => ({ fillStyle: '', fill() {} }),
+            };
+            canvases.push(element);
+            return element;
+          },
         },
-      },
-    });
-    const floor = new Floor({
-      floorShape: [
-        [new Vector2(0, 0), new Vector2(10, 0), new Vector2(10, 10)],
-      ],
-    });
-    const objects = new LevelObjectCollection([floor]);
-    const first = new LevelRenderer(objects);
-    const second = new LevelRenderer(objects);
-    try {
-      const result = canvas();
-      first.render(frame(), result.ctx);
-      first.render(frame(), canvas().ctx);
-      second.render(frame(), canvas().ctx);
-      expect(result.events).toContain('tile');
-      expect(canvases).toHaveLength(2);
-      expect(canvases[0]!.width).toBeGreaterThan(0);
-      first.dispose();
-      expect(canvases[0]!.width).toBe(0);
-      expect(canvases[1]!.width).toBeGreaterThan(0);
-    } finally {
-      first.dispose();
-      second.dispose();
-      if (originalDocument)
-        Object.defineProperty(globalThis, 'document', originalDocument);
-      else Reflect.deleteProperty(globalThis, 'document');
-    }
-  });
+      });
+      const floor = new Floor({
+        scale,
+        floorShape: [
+          [new Vector2(0, 0), new Vector2(10, 0), new Vector2(10, 10)],
+        ],
+      });
+      const objects = new LevelObjectCollection([floor]);
+      const first = new LevelRenderer(objects);
+      const second = new LevelRenderer(objects);
+      try {
+        const result = canvas();
+        first.render(frame(), result.ctx);
+        first.render(frame(), canvas().ctx);
+        second.render(frame(), canvas().ctx);
+        expect(result.events).toContain('tile');
+        expect(canvases).toHaveLength(2);
+        expect(canvases[0]!.width).toBeGreaterThan(0);
+        first.dispose();
+        expect(canvases[0]!.width).toBe(0);
+        expect(canvases[1]!.width).toBeGreaterThan(0);
+      } finally {
+        first.dispose();
+        second.dispose();
+        if (originalDocument)
+          Object.defineProperty(globalThis, 'document', originalDocument);
+        else Reflect.deleteProperty(globalThis, 'document');
+      }
+    },
+  );
 
   test('tracks checkpoint removal and restoration', () => {
     const originalScene = $scene.get();

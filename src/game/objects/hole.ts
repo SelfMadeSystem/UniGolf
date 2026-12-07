@@ -83,7 +83,9 @@ export class Hole extends CircleObject<typeof HoleSchema> {
 
   override editorScale(scale: Vector2): void {
     const newRadius =
-      ((this.radius + HOLE_OUTLINE_WIDTH) * (scale.x + scale.y)) / 2 -
+      ((this.radius + HOLE_OUTLINE_WIDTH) *
+        (Math.abs(scale.x) + Math.abs(scale.y))) /
+        2 -
       HOLE_OUTLINE_WIDTH;
     this.set('radius', Math.max(newRadius, 1));
   }

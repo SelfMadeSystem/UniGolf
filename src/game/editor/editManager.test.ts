@@ -1,5 +1,7 @@
 import { defaultLevelConfig } from '../levelConfig';
 import { Ball } from '../objects/ball';
+import { Hole } from '../objects/hole';
+import { Wall } from '../objects/wall';
 import { SelectObjectMode } from './modes/selectObjectMode';
 import { $selectedPlaceable } from './state';
 import type { PointerInfo } from '@/render/pointerEvents';
@@ -60,6 +62,7 @@ describe('editor hover highlighting', () => {
       clazz: Ball,
       noSize: true,
     });
+
     manager.selectedTool = 'place';
     manager.setMode('place');
 
@@ -234,4 +237,117 @@ describe('editor hover highlighting', () => {
 
     expect(manager.highlightedObject?.id).toBe(upperBall.id);
   });
+});
+
+describe('resize flipping', () => {
+  function startResize(objects: LevelDefinition['objects']) {
+    const scene = new EditScene({ objects, config: defaultLevelConfig });
+    $scene.set(scene);
+    const manager = scene.editManager;
+    manager.selectedObjects = new Set(objects);
+    const bounds = manager.getSelectedAABB()!;
+    manager.pointerdown(
+      pointer(bounds.right + 5, bounds.bottom + 5, 'pointerdown'),
+    );
+    expect(manager.currentMode).toBe(manager.resizeMode);
+    return manager;
+  }
+
+  test('crosses each axis repeatedly without zero scale and restores flips on undo and redo', () => {
+    const wall = new Wall({
+      position: new Vector2(20, 20),
+      scale: new Vector2(40, 40),
+      shape: 'triangle',
+    });
+    const manager = startResize([wall]);
+
+    manager.pointermove(pointer(0, 0, 'pointermove'));
+    expect(wall.scale.x).toBe(1);
+    expect(wall.scale.y).toBe(1);
+    manager.pointermove(pointer(-50, 50, 'pointermove'));
+    expect(wall.scale.x).toBeCloseTo(-50);
+    expect(wall.scale.y).toBeCloseTo(50);
+    expect(wall.pos).toEqual(new Vector2(-25, 25));
+    expect(wall.isPointInside(new Vector2(-10, 40))).toBe(true);
+    expect(wall.isPointInside(new Vector2(-40, 10))).toBe(false);
+    manager.pointermove(pointer(-50, -50, 'pointermove'));
+    expect(wall.scale).toEqual(new Vector2(-50, -50));
+    manager.pointermove(pointer(50, -50, 'pointermove'));
+    expect(wall.scale).toEqual(new Vector2(50, -50));
+    manager.pointermove(pointer(-50, 50, 'pointermove'));
+    manager.pointerup(pointer(-50, 50, 'pointerup'));
+
+    expect(wall.scale).toEqual(new Vector2(-50, 50));
+    expect(wall.pos).toEqual(new Vector2(-25, 25));
+    manager.history.undo();
+    expect(wall.scale).toEqual(new Vector2(40, 40));
+    expect(wall.pos).toEqual(new Vector2(20, 20));
+    manager.history.redo();
+    expect(wall.scale).toEqual(new Vector2(-50, 50));
+    expect(wall.pos).toEqual(new Vector2(-25, 25));
+    expect(new Wall(wall.serialize()).scale).toEqual(new Vector2(-50, 50));
+  });
+
+  test('preserves an existing negative scale through snapping and history', () => {
+    const wall = new Wall({
+      position: new Vector2(20, 20),
+      scale: new Vector2(-40, 40),
+    });
+    const manager = startResize([wall]);
+    manager.pointermove(pointer(60, 60, 'pointermove'));
+    manager.pointerup(pointer(60, 60, 'pointerup'));
+    expect(wall.scale).toEqual(new Vector2(-50, 50));
+    manager.history.undo();
+    expect(wall.scale).toEqual(new Vector2(-40, 40));
+    manager.history.redo();
+    expect(wall.scale).toEqual(new Vector2(-50, 50));
+  });
+
+  test('snaps a tiny flipped shape on the flipped side of the anchor', () => {
+    const wall = new Wall({
+      position: new Vector2(20, 20),
+      scale: new Vector2(40, 40),
+    });
+    const manager = startResize([wall]);
+    manager.pointermove(pointer(-1, -1, 'pointermove'));
+    manager.pointerup(pointer(-1, -1, 'pointerup'));
+    expect(wall.scale).toEqual(new Vector2(-25, -25));
+    expect(wall.getAABB().br).toEqual(new Vector2(0, 0));
+  });
+
+  test('mirrors mixed selections while keeping circular radii positive', () => {
+    const wall = new Wall({
+      position: new Vector2(20, 20),
+      scale: new Vector2(40, 40),
+    });
+    const ball = new Ball({ position: new Vector2(60, 20), radius: 10 });
+    const manager = startResize([wall, ball]);
+    manager.pointermove(pointer(-35, 10, 'pointermove'));
+    manager.pointermove(pointer(-70, 40, 'pointermove'));
+    expect(wall.scale).toEqual(new Vector2(-40, 40));
+    expect(wall.pos).toEqual(new Vector2(-20, 20));
+    expect(ball.pos).toEqual(new Vector2(-60, 20));
+    expect(ball.radius).toBe(10);
+    manager.pointerup(pointer(-70, 40, 'pointerup'));
+    manager.history.undo();
+    expect(wall.scale).toEqual(new Vector2(40, 40));
+    expect(ball.radius).toBe(10);
+    manager.history.redo();
+    expect(wall.scale.x).toBeLessThan(0);
+    expect(ball.radius).toBeGreaterThan(0);
+  });
+
+  test.each([new Ball({ radius: 10 }), new Hole({ radius: 20 })])(
+    'keeps a single circular object valid across the anchor',
+    object => {
+      const manager = startResize([object]);
+      const anchor = object.getAABB().tl;
+      manager.pointermove(pointer(anchor.x - 50, anchor.y - 50, 'pointermove'));
+      expect(object.radius).toBeGreaterThan(0);
+      expect(object.pos.x).toBeLessThan(anchor.x);
+      expect(object.pos.y).toBeLessThan(anchor.y);
+      manager.pointerup(pointer(anchor.x - 50, anchor.y - 50, 'pointerup'));
+      expect(object.radius).toBeGreaterThan(0);
+    },
+  );
 });

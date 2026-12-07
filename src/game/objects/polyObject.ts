@@ -106,7 +106,10 @@ export abstract class PolyObject<
   getBasePolygons(): Vector2[][] {
     const { shape, rotation } = this.data;
     const basePoints = Array.isArray(shape) ? shape : [SHAPE_POINTS[shape]];
-    return basePoints.map(p => p.map(v => v.rot90(rotation).mult(this.scale)));
+    return basePoints.map(p => {
+      const points = p.map(v => v.rot90(rotation).mult(this.scale));
+      return this.scale.x * this.scale.y < 0 ? points.reverse() : points;
+    });
   }
 
   getPolygons(): Vector2[][] {

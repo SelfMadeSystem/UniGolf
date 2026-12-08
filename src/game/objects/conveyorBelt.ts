@@ -115,7 +115,7 @@ export class ConveyorBelt extends PolyObject<typeof ConveyorBeltSchema> {
   override onIntersects(rigidBody: RigidBody<any>): void {
     const dir = this.data.conveyorDirection.normalize();
     const targetSpeed = this.data.conveyorSpeed;
-    const accel = this.data.conveyorAccel * targetSpeed;
+    const accel = this.data.conveyorAccel * (targetSpeed || 1);
 
     const currentAlong = rigidBody.velocity.dot(dir);
 

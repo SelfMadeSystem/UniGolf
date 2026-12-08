@@ -206,23 +206,103 @@ export function resolveCollision(
   }
 }
 
+type ContactConstraint = {
+  normal: Vector2;
+  minVelocity: number;
+};
+
+const CONTACT_TOLERANCE = 1e-7;
+const VELOCITY_TOLERANCE = 1e-9;
+const MAX_COLLISIONS_PER_BODY = 256;
+
+function isSquished(body: RigidBody, level: LevelRuntime): boolean {
+  const contacts: ContactConstraint[] = [];
+  const tolerance = CONTACT_TOLERANCE * Math.max(1, body.radius);
+
+  for (const obj of level.objects.queryByBBox(
+    body.getBaseAABB().expand(tolerance),
+  )) {
+    if (!(obj instanceof PolyObject) || !obj.isSolid) continue;
+
+    const surfaceVelocity =
+      obj instanceof KinematicObject ? obj.velocity : new Vector2(0, 0);
+    for (const segment of obj.getSegments()) {
+      const direction = segment.direction();
+      const lengthSq = direction.lenSq();
+      const projection =
+        lengthSq === 0
+          ? 0
+          : body.pos.sub(segment.start).dot(direction) / lengthSq;
+      const offset = body.pos.sub(segment.closestPointTo(body.pos));
+      const distance = offset.length();
+      if (Math.abs(distance - body.radius) > tolerance || distance === 0)
+        continue;
+
+      const normal = offset.div(distance);
+      if (
+        lengthSq > 0 &&
+        projection >= 0 &&
+        projection <= 1 &&
+        normal.dot(direction.cw90()) < 0
+      )
+        continue;
+
+      contacts.push({ normal, minVelocity: normal.dot(surfaceVelocity) });
+    }
+  }
+
+  // Find a velocity satisfying every contact's non-penetration half-plane.
+  let velocity = new Vector2(0, 0);
+  for (let i = 0; i < contacts.length; i++) {
+    const contact = contacts[i]!;
+    if (
+      velocity.dot(contact.normal) >=
+      contact.minVelocity - VELOCITY_TOLERANCE
+    )
+      continue;
+
+    const origin = contact.normal.mult(contact.minVelocity);
+    const tangent = contact.normal.ccw90();
+    let lower = -Infinity;
+    let upper = Infinity;
+    for (let j = 0; j < i; j++) {
+      const previous = contacts[j]!;
+      const coefficient = previous.normal.dot(tangent);
+      const required = previous.minVelocity - previous.normal.dot(origin);
+      if (Math.abs(coefficient) < 1e-12) {
+        if (required > VELOCITY_TOLERANCE) return true;
+      } else if (coefficient > 0) {
+        lower = Math.max(lower, required / coefficient);
+      } else {
+        upper = Math.min(upper, required / coefficient);
+      }
+    }
+    if (lower > upper + VELOCITY_TOLERANCE) return true;
+    const alongTangent = Math.max(
+      lower,
+      Math.min(upper, velocity.dot(tangent)),
+    );
+    velocity = origin.add(tangent.mult(alongTangent));
+  }
+  return false;
+}
+
 export function stepPhysics(level: LevelRuntime): void {
   resetPhysicsProperties(level);
 
   let timeRemaining = 1;
-  const collisionCount: Map<RigidBody<any>, number> = new Map();
+  const squishedBodies = new Set<RigidBody>();
+  const collisionLimit =
+    MAX_COLLISIONS_PER_BODY *
+    Math.max(1, level.objects.getByType<RigidBody>(RigidBody).length);
+  let collisionCount = 0;
 
   while (timeRemaining > 0) {
     let earliestCollision: ObjectCollision | null = null;
 
     for (const obj of level.objects.getByType<RigidBody>(RigidBody)) {
+      if (squishedBodies.has(obj)) continue;
       const collision = getLevelCollision(obj, level);
-      if (collision && (collisionCount.get(obj) ?? 0) >= 10) {
-        if (collision && collision.kind !== 'rigid') {
-          obj.squash();
-        }
-        continue;
-      }
       if (
         collision &&
         collision.step <= timeRemaining &&
@@ -238,6 +318,13 @@ export function stepPhysics(level: LevelRuntime): void {
       break;
     }
 
+    if (collisionCount >= collisionLimit) {
+      console.warn(
+        'Physics collision limit reached; leaving the rest of the tick unadvanced.',
+      );
+      break;
+    }
+
     // Move all objects up to the point of collision
     const step = earliestCollision.step;
     moveBodies(level, step);
@@ -246,11 +333,12 @@ export function stepPhysics(level: LevelRuntime): void {
     resolveCollision(earliestCollision, level);
 
     timeRemaining -= step;
-
-    collisionCount.set(
-      earliestCollision.body,
-      (collisionCount.get(earliestCollision.body) || 0) + 1,
-    );
+    collisionCount++;
+    const { body, kind } = earliestCollision;
+    if (timeRemaining > 0 && kind !== 'rigid' && isSquished(body, level)) {
+      body.squash();
+      squishedBodies.add(body);
+    }
   }
 
   for (const obj of level.objects.getByType<RigidBody>(RigidBody)) {

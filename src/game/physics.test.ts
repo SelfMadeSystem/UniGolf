@@ -13,7 +13,7 @@ import { PlayScene } from '@/scenes/playScene';
 import { $scene } from '@/scenes/state';
 import { Segment } from '@/utils/line';
 import { Vector2 } from '@/utils/vec';
-import { afterAll, afterEach, describe, expect, test } from 'bun:test';
+import { afterAll, afterEach, describe, expect, spyOn, test } from 'bun:test';
 
 const originalPath2D = Object.getOwnPropertyDescriptor(globalThis, 'Path2D');
 Object.defineProperty(globalThis, 'Path2D', {
@@ -225,6 +225,184 @@ describe('physics step', () => {
     expect(ball.pos.x).toBeCloseTo(-2);
     expect(ball.velocity.x).toBeCloseTo(-10);
     expect(wall.pos.x).toBeCloseTo(4);
+  });
+
+  test('allows more than ten legitimate collisions in one tick', () => {
+    const ball = new Ball({
+      radius: 0.5,
+      velocity: new Vector2(42, 0),
+    });
+    const left = new Wall({
+      position: new Vector2(-2, 0),
+      scale: new Vector2(1, 20),
+    });
+    const right = new Wall({
+      position: new Vector2(2, 0),
+      scale: new Vector2(1, 20),
+    });
+    const scene = playScene([ball, left, right]);
+
+    stepPhysics(scene.runtime);
+
+    expect(ball.inWater).toBe(false);
+    expect(ball.pos.x).toBeCloseTo(0);
+    expect(ball.velocity.x).toBeCloseTo(-42);
+  });
+
+  test('squashes a ball trapped between an advancing wall and a static wall', () => {
+    const ball = new Ball({ radius: 1 });
+    const left = new Wall({
+      position: new Vector2(-2, 0),
+      scale: new Vector2(2, 20),
+    });
+    const right = new MovingWall({
+      position: new Vector2(3, 0),
+      scale: new Vector2(2, 20),
+    });
+    const scene = playScene([ball, left, right]);
+    right.velocity = new Vector2(-2, 0);
+
+    stepPhysics(scene.runtime);
+
+    expect(ball.inWater).toBe(true);
+    expect(ball.pos.x).toBeCloseTo(0);
+    expect(right.pos.x).toBeCloseTo(1);
+  });
+
+  test('squashes a ball between two walls moving towards each other', () => {
+    const ball = new Ball({ radius: 1 });
+    const left = new MovingWall({
+      position: new Vector2(-2, 0),
+      scale: new Vector2(2, 20),
+    });
+    const right = new MovingWall({
+      position: new Vector2(2, 0),
+      scale: new Vector2(2, 20),
+    });
+    const scene = playScene([ball, left, right]);
+    left.velocity = new Vector2(1, 0);
+    right.velocity = new Vector2(-1, 0);
+
+    stepPhysics(scene.runtime);
+
+    expect(ball.inWater).toBe(true);
+    expect(ball.pos.x).toBeCloseTo(0);
+  });
+
+  test('does not squash a ball before a moving wall reaches it', () => {
+    const ball = new Ball({ radius: 1 });
+    const left = new Wall({
+      position: new Vector2(-2, 0),
+      scale: new Vector2(2, 20),
+    });
+    const right = new MovingWall({
+      position: new Vector2(4, 0),
+      scale: new Vector2(2, 20),
+    });
+    const scene = playScene([ball, left, right]);
+    right.velocity = new Vector2(-1, 0);
+
+    stepPhysics(scene.runtime);
+
+    expect(ball.inWater).toBe(false);
+    expect(ball.pos.x).toBeCloseTo(0);
+  });
+
+  test('does not squash a ball between walls moving together', () => {
+    const ball = new Ball({ radius: 1 });
+    const left = new MovingWall({
+      position: new Vector2(-2, 0),
+      scale: new Vector2(2, 20),
+      bounciness: 0,
+      transfer: 1,
+    });
+    const right = new MovingWall({
+      position: new Vector2(2, 0),
+      scale: new Vector2(2, 20),
+      bounciness: 0,
+      transfer: 1,
+    });
+    const scene = playScene([ball, left, right]);
+    left.velocity = right.velocity = new Vector2(-1, 0);
+
+    stepPhysics(scene.runtime);
+
+    expect(ball.inWater).toBe(false);
+    expect(ball.pos.x).toBeCloseTo(-1);
+  });
+
+  test('does not squash a ball that can escape perpendicular contacts', () => {
+    const ball = new Ball({ radius: 1 });
+    const left = new MovingWall({
+      position: new Vector2(-2, 0),
+      scale: new Vector2(2, 20),
+    });
+    const top = new Wall({
+      position: new Vector2(0, -2),
+      scale: new Vector2(20, 2),
+    });
+    const scene = playScene([ball, left, top]);
+    left.velocity = new Vector2(1, 0);
+
+    stepPhysics(scene.runtime);
+
+    expect(ball.inWater).toBe(false);
+    expect(ball.pos.x).toBeCloseTo(1.6);
+  });
+
+  test('detects a trap formed by three non-opposing contacts', () => {
+    const ball = new Ball({ radius: 1 });
+    const moving = new MovingWall({ scale: new Vector2(100, 100) });
+    const upper = new Wall({ scale: new Vector2(100, 100) });
+    const lower = new Wall({ scale: new Vector2(100, 100) });
+    const scene = playScene([ball, moving, upper, lower]);
+    moving.velocity = new Vector2(1, 0);
+
+    const contact = (normal: Vector2) => {
+      const center = normal.mult(-1);
+      const tangent = normal.ccw90().mult(20);
+      return new Segment(center.sub(tangent), center.add(tangent));
+    };
+    spyOn(moving, 'getSegments').mockReturnValue([contact(new Vector2(1, 0))]);
+    spyOn(upper, 'getSegments').mockReturnValue([
+      contact(new Vector2(-0.5, Math.sqrt(3) / 2)),
+    ]);
+    spyOn(lower, 'getSegments').mockReturnValue([
+      contact(new Vector2(-0.5, -Math.sqrt(3) / 2)),
+    ]);
+
+    stepPhysics(scene.runtime);
+
+    expect(ball.inWater).toBe(true);
+    expect(ball.pos.x).toBeCloseTo(0);
+  });
+
+  test('stops safely when collision resolution makes no progress', () => {
+    const ball = new Ball({
+      radius: 1,
+      velocity: new Vector2(2, 0),
+    });
+    const wall = new Wall({
+      position: new Vector2(3, 0),
+      scale: new Vector2(2, 20),
+    });
+    const scene = playScene([ball, wall]);
+    const collision = spyOn(wall, 'onCollision').mockImplementation(body => {
+      body.velocity = new Vector2(2, 0);
+    });
+    const warning = spyOn(console, 'warn').mockImplementation(() => {});
+
+    try {
+      stepPhysics(scene.runtime);
+
+      expect(collision).toHaveBeenCalledTimes(256);
+      expect(warning).toHaveBeenCalledTimes(1);
+      expect(ball.inWater).toBe(false);
+      expect(ball.pos.x).toBeCloseTo(1);
+    } finally {
+      collision.mockRestore();
+      warning.mockRestore();
+    }
   });
 
   test('resolves a small initial ball overlap before advancing the tick', () => {

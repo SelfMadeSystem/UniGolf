@@ -99,6 +99,15 @@ describe('continuous collision detection', () => {
     expect(hit?.normal.x).toBeCloseTo(1);
   });
 
+  test('contact stabilization ignores tiny closing speeds only at contact', () => {
+    const first = body(0, 0, 1e-9, 0);
+    expect(rigidBodyCollision(first, body(2, 0, 0, 0))).not.toBeNull();
+    expect(rigidBodyCollision(first, body(2, 0, 0, 0), 1e-8)).toBeNull();
+    expect(
+      rigidBodyCollision(first, body(2 + 5e-10, 0, 0, 0), 1e-8)?.step,
+    ).toBeCloseTo(0.5);
+  });
+
   test('detects an oriented face hit and rejects its back face', () => {
     const segment = new Segment(new Vector2(0, 0), new Vector2(10, 0));
     const hit = segmentCollision(body(5, -5, 0, 8), segment);
@@ -129,6 +138,18 @@ describe('continuous collision detection', () => {
     const near = new Segment(new Vector2(0, -4), new Vector2(10, -4));
     const hit = polyCollision(body(5, -10, 0, 10), [far, near]);
     expect(hit?.step).toBeCloseTo(0.5);
+  });
+
+  test('stabilization still finds later collisions on another segment', () => {
+    const touching = new Segment(new Vector2(1, 10), new Vector2(1, -10));
+    const later = new Segment(new Vector2(-10, 1.5), new Vector2(10, 1.5));
+    const collision = polyCollision(
+      body(0, 0, 1e-9, 1),
+      [touching, later],
+      1e-8,
+    );
+    expect(collision?.step).toBeCloseTo(0.5);
+    expect(collision?.normal.y).toBeCloseTo(-1);
   });
 });
 
@@ -248,6 +269,60 @@ describe('physics step', () => {
     expect(ball.pos.x).toBeCloseTo(0);
     expect(ball.velocity.x).toBeCloseTo(-42);
   });
+
+  test.each([-1, 0, 1])(
+    'advances a packed grid of balls struck between walls at x=%s',
+    strikerX => {
+      const balls = Array.from(
+        { length: 16 },
+        (_, index) =>
+          new Ball({
+            position: new Vector2(
+              (index % 4) * 2 - 3,
+              Math.floor(index / 4) * 2,
+            ),
+            radius: 1,
+          }),
+      );
+      const striker = new Ball({
+        position: new Vector2(strikerX, 10),
+        radius: 1,
+        velocity: new Vector2(0, -8),
+      });
+      const freeBall = new Ball({
+        position: new Vector2(30, 0),
+        radius: 1,
+        velocity: new Vector2(1, 0),
+      });
+      const left = new Wall({
+        position: new Vector2(-5, 3),
+        scale: new Vector2(2, 20),
+      });
+      const right = new Wall({
+        position: new Vector2(5, 3),
+        scale: new Vector2(2, 20),
+      });
+      const scene = playScene([...balls, striker, freeBall, left, right]);
+      const warning = spyOn(console, 'warn').mockImplementation(() => {});
+      try {
+        for (let i = 0; i < 10; i++) stepPhysics(scene.runtime);
+        expect(warning).not.toHaveBeenCalled();
+        expect(balls.some(ball => ball.pos.y < -1)).toBe(true);
+        expect(balls.every(ball => !ball.inWater)).toBe(true);
+        expect(freeBall.pos.x).toBeCloseTo(40);
+        for (let i = 0; i < balls.length; i++) {
+          expect(Math.abs(balls[i]!.pos.x)).toBeLessThanOrEqual(3 + 1e-5);
+          for (let j = 0; j < i; j++) {
+            expect(balls[i]!.pos.dist(balls[j]!.pos)).toBeGreaterThanOrEqual(
+              2 - 1e-5,
+            );
+          }
+        }
+      } finally {
+        warning.mockRestore();
+      }
+    },
+  );
 
   test('squashes a ball trapped between an advancing wall and a static wall', () => {
     const ball = new Ball({ radius: 1 });

@@ -44,6 +44,7 @@ function getRigidCollision(
   info: RigidBodyInfo,
   body: RigidBody,
   obj: RigidBody,
+  contactVelocityTolerance: number,
 ): RigidCollision | undefined {
   if (
     !body.canCollide(obj) ||
@@ -55,7 +56,7 @@ function getRigidCollision(
     velocity: obj.velocity,
     radius: obj.radius,
   };
-  const result = rigidBodyCollision(info, infoB);
+  const result = rigidBodyCollision(info, infoB, contactVelocityTolerance);
   if (!result) return;
   return { ...result, body: body, object: obj, kind: 'rigid' };
 }
@@ -64,6 +65,7 @@ function getKinematicCollision(
   info: RigidBodyInfo,
   body: RigidBody,
   obj: KinematicObject,
+  contactVelocityTolerance: number,
 ): KinematicCollision | undefined {
   if (!obj.isSolid) return;
   if (!body.getMovementAABB().intersects(obj.getMovementAABB())) return;
@@ -73,6 +75,7 @@ function getKinematicCollision(
       velocity: body.velocity.sub(obj.velocity),
     },
     obj.getSegments(),
+    contactVelocityTolerance,
   );
   if (!result) return;
   return { ...result, body, object: obj, kind: 'kinematic' };
@@ -82,10 +85,15 @@ function getPolyCollision(
   info: RigidBodyInfo,
   body: RigidBody,
   obj: PolyObject,
+  contactVelocityTolerance: number,
 ): PolyCollision | undefined {
   if (!obj.isSolid) return;
   if (!body.getMovementAABB().intersects(obj.getAABB())) return;
-  const result = polyCollision(info, obj.getSegments());
+  const result = polyCollision(
+    info,
+    obj.getSegments(),
+    contactVelocityTolerance,
+  );
   if (!result) return;
   return { ...result, body, object: obj, kind: 'poly' };
 }
@@ -94,16 +102,20 @@ function getCollision(
   info: RigidBodyInfo,
   body: RigidBody,
   obj: LevelObject<any>,
+  contactVelocityTolerance: number,
 ): ObjectCollision | undefined {
-  if (obj instanceof RigidBody) return getRigidCollision(info, body, obj);
+  if (obj instanceof RigidBody)
+    return getRigidCollision(info, body, obj, contactVelocityTolerance);
   if (obj instanceof KinematicObject)
-    return getKinematicCollision(info, body, obj);
-  if (obj instanceof PolyObject) return getPolyCollision(info, body, obj);
+    return getKinematicCollision(info, body, obj, contactVelocityTolerance);
+  if (obj instanceof PolyObject)
+    return getPolyCollision(info, body, obj, contactVelocityTolerance);
 }
 
 function getLevelCollision(
   body: RigidBody,
   level: LevelRuntime,
+  contactVelocityTolerance: number,
 ): ObjectCollision | null {
   let earliestCollision: ObjectCollision | null = null;
   const aabb = body.getMovementAABB();
@@ -116,20 +128,24 @@ function getLevelCollision(
   for (const obj of level.objects.queryByBBox(aabb)) {
     if (obj === body) continue;
 
-    let collision: ObjectCollision | undefined = getCollision(infoA, body, obj);
+    const collision = getCollision(infoA, body, obj, contactVelocityTolerance);
 
     if (
       collision &&
       (!earliestCollision || collision.step < earliestCollision.step)
     ) {
       earliestCollision = collision;
+      if (collision.step === 0) break;
     }
   }
 
   return earliestCollision;
 }
 
-export function resolveRigidCollision(collision: RigidCollision): void {
+export function resolveRigidCollision(
+  collision: RigidCollision,
+  stabilize = false,
+): void {
   const { body: objectA, object: objectB, normal, overlap } = collision;
 
   if (overlap) {
@@ -147,7 +163,8 @@ export function resolveRigidCollision(collision: RigidCollision): void {
   if (velAlongNormal > 0) return;
 
   const impulseMagnitude =
-    (-2 * velAlongNormal) / (1 / objectA.totalMass + 1 / objectB.totalMass);
+    (-(stabilize ? 1 : 2) * velAlongNormal) /
+    (1 / objectA.totalMass + 1 / objectB.totalMass);
   const impulse = normal.mult(impulseMagnitude);
 
   objectA.velocity = objectA.velocity.sub(impulse.div(objectA.totalMass));
@@ -157,13 +174,14 @@ export function resolveRigidCollision(collision: RigidCollision): void {
 export function resolvePolyCollision(
   collision: PolyCollision,
   runtime: LevelRuntime,
+  stabilize = false,
 ): void {
   const { body, normal, object } = collision;
   const velAlongNormal = body.velocity.dot(normal);
   if (velAlongNormal > 0) return;
 
   body.velocity = body.velocity.sub(
-    normal.mult((1 + object.bounciness) * velAlongNormal),
+    normal.mult((1 + (stabilize ? 0 : object.bounciness)) * velAlongNormal),
   );
   if (!body.getConstraint()) object.onCollision(body, runtime);
 }
@@ -171,6 +189,7 @@ export function resolvePolyCollision(
 export function resolveKinematicCollision(
   collision: KinematicCollision,
   runtime: LevelRuntime,
+  stabilize = false,
 ): void {
   const { body, normal, object } = collision;
   const vRelBefore = body.velocity.sub(object.velocity);
@@ -179,11 +198,13 @@ export function resolveKinematicCollision(
   const bodyNormal = body.velocity.dot(normal);
   const surfaceNormal = object.velocity.dot(normal);
 
-  const outgoingNormal = Math.max(
-    surfaceNormal,
-    -object.bounciness * bodyNormal +
-      object.transfer * (1 + object.bounciness) * surfaceNormal,
-  );
+  const outgoingNormal = stabilize
+    ? surfaceNormal
+    : Math.max(
+        surfaceNormal,
+        -object.bounciness * bodyNormal +
+          object.transfer * (1 + object.bounciness) * surfaceNormal,
+      );
 
   body.velocity = body.velocity.add(normal.mult(outgoingNormal - bodyNormal));
   if (!body.getConstraint()) object.onCollision(body, runtime);
@@ -192,16 +213,17 @@ export function resolveKinematicCollision(
 export function resolveCollision(
   collision: ObjectCollision,
   runtime: LevelRuntime,
+  stabilize = false,
 ): void {
   switch (collision.kind) {
     case 'rigid':
-      resolveRigidCollision(collision);
+      resolveRigidCollision(collision, stabilize);
       break;
     case 'poly':
-      resolvePolyCollision(collision, runtime);
+      resolvePolyCollision(collision, runtime, stabilize);
       break;
     case 'kinematic':
-      resolveKinematicCollision(collision, runtime);
+      resolveKinematicCollision(collision, runtime, stabilize);
       break;
   }
 }
@@ -214,6 +236,10 @@ type ContactConstraint = {
 const CONTACT_TOLERANCE = 1e-7;
 const VELOCITY_TOLERANCE = 1e-9;
 const MAX_COLLISIONS_PER_BODY = 256;
+const MAX_COLLISIONS_PER_TICK = 1024;
+const MAX_INSTANT_ELASTIC_COLLISIONS = 32;
+const MIN_TIME_PROGRESS = 1e-9;
+const CONTACT_SPEED_TOLERANCE = 1e-8;
 
 function isSquished(body: RigidBody, level: LevelRuntime): boolean {
   const contacts: ContactConstraint[] = [];
@@ -292,23 +318,39 @@ export function stepPhysics(level: LevelRuntime): void {
 
   let timeRemaining = 1;
   const squishedBodies = new Set<RigidBody>();
-  const collisionLimit =
+  const collisionLimit = Math.min(
+    MAX_COLLISIONS_PER_TICK,
     MAX_COLLISIONS_PER_BODY *
-    Math.max(1, level.objects.getByType<RigidBody>(RigidBody).length);
+      Math.max(1, level.objects.getByType<RigidBody>(RigidBody).length),
+  );
   let collisionCount = 0;
+  let instantCollisions = 0;
+  let nextBodyIndex = 0;
 
   while (timeRemaining > 0) {
     let earliestCollision: ObjectCollision | null = null;
+    const bodies = level.objects.getByType<RigidBody>(RigidBody);
+    const stabilizing = instantCollisions >= MAX_INSTANT_ELASTIC_COLLISIONS;
+    let earliestBodyIndex = 0;
 
-    for (const obj of level.objects.getByType<RigidBody>(RigidBody)) {
+    // Visit stalled contacts fairly instead of repeatedly favoring the first body.
+    for (let i = 0; i < bodies.length; i++) {
+      const bodyIndex = stabilizing ? (nextBodyIndex + i) % bodies.length : i;
+      const obj = bodies[bodyIndex]!;
       if (squishedBodies.has(obj)) continue;
-      const collision = getLevelCollision(obj, level);
+      const collision = getLevelCollision(
+        obj,
+        level,
+        stabilizing ? CONTACT_SPEED_TOLERANCE : 0,
+      );
       if (
         collision &&
         collision.step <= timeRemaining &&
         (!earliestCollision || collision.step < earliestCollision.step)
       ) {
         earliestCollision = collision;
+        earliestBodyIndex = bodyIndex;
+        if (collision.step === 0) break;
       }
     }
 
@@ -327,15 +369,28 @@ export function stepPhysics(level: LevelRuntime): void {
 
     // Move all objects up to the point of collision
     const step = earliestCollision.step;
-    moveBodies(level, step);
+    if (step > 0) moveBodies(level, step);
 
     // Resolve the collision
-    resolveCollision(earliestCollision, level);
+    // Repeated instantaneous elastic impacts can cycle forever in a packed
+    // contact network. Relax only that stalled batch with inelastic impulses.
+    resolveCollision(
+      earliestCollision,
+      level,
+      stabilizing && step <= MIN_TIME_PROGRESS,
+    );
 
     timeRemaining -= step;
     collisionCount++;
+    instantCollisions = step > MIN_TIME_PROGRESS ? 0 : instantCollisions + 1;
+    nextBodyIndex = (earliestBodyIndex + 1) % bodies.length;
     const { body, kind } = earliestCollision;
-    if (timeRemaining > 0 && kind !== 'rigid' && isSquished(body, level)) {
+    if (
+      timeRemaining > 0 &&
+      kind !== 'rigid' &&
+      level.objects.getByType<KinematicObject>(KinematicObject).length > 0 &&
+      isSquished(body, level)
+    ) {
       body.squash();
       squishedBodies.add(body);
     }

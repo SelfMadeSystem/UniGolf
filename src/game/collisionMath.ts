@@ -20,6 +20,7 @@ export type RigidBodyInfo = {
 export function rigidBodyCollision(
   rba: RigidBodyInfo,
   rbb: RigidBodyInfo,
+  contactVelocityTolerance = 0,
 ): SimpleCollision | null {
   const relPos = rbb.position.sub(rba.position);
   const relVel = rbb.velocity.sub(rba.velocity);
@@ -30,13 +31,20 @@ export function rigidBodyCollision(
   if (relPosLenSq + 0.001 < radiusSumSq) return null;
   if (relVel.dot(relPos) >= 0) return null;
 
+  const c = relPosLenSq - radiusSumSq;
+  if (
+    contactVelocityTolerance > 0 &&
+    c <= 0 &&
+    relVel.dot(relPos) >= -contactVelocityTolerance * Math.sqrt(relPosLenSq)
+  )
+    return null;
+
   if (relPosLenSq < radiusSumSq) {
     return { normal: relPos.normalize(), step: 0 };
   }
 
   const a = relVel.dot(relVel);
   const b = 2 * relPos.dot(relVel);
-  const c = relPosLenSq - radiusSumSq;
   const discriminant = b * b - 4 * a * c;
 
   if (discriminant < 0) return null;
@@ -48,6 +56,9 @@ export function rigidBodyCollision(
   const collisionPointB = rbb.position.add(rbb.velocity.mult(step));
   const normal = collisionPointB.sub(collisionPointA).normalize();
 
+  if (step <= 1e-9 && relVel.dot(normal) >= -contactVelocityTolerance)
+    return null;
+
   return { normal, step };
 }
 
@@ -58,6 +69,7 @@ export function rigidBodyCollision(
 export function segmentCollision(
   { position, velocity, radius }: RigidBodyInfo,
   segment: Segment,
+  contactVelocityTolerance = 0,
 ): SimpleCollision | null {
   const segDir = segment.normalizedDirection();
   const segNormal = segDir.cw90();
@@ -69,7 +81,11 @@ export function segmentCollision(
 
   if (velAlongNormal < 0) {
     const timeToCollision = (radius - distAlongNormal) / velAlongNormal;
-    if (timeToCollision >= 0 && timeToCollision <= 1) {
+    if (
+      timeToCollision >= 0 &&
+      timeToCollision <= 1 &&
+      (timeToCollision > 1e-9 || velAlongNormal < -contactVelocityTolerance)
+    ) {
       const collisionPoint = position.add(velocity.mult(timeToCollision));
       const segStartToCollision = collisionPoint.sub(segment.start);
       const projLength = segStartToCollision.dot(segDir);
@@ -100,7 +116,11 @@ export function segmentCollision(
 
     const hit = position.add(velocity.mult(step));
     const normal = hit.sub(endpoint).normalize();
-    if (velocity.dot(normal) >= 0) return null;
+    if (
+      velocity.dot(normal) >= 0 ||
+      (step <= 1e-9 && velocity.dot(normal) >= -contactVelocityTolerance)
+    )
+      return null;
 
     return { normal, step };
   };
@@ -127,11 +147,12 @@ export function segmentCollision(
 export function polyCollision(
   body: RigidBodyInfo,
   segments: Segment[],
+  contactVelocityTolerance = 0,
 ): SimpleCollision | null {
   let earliestCollision: SimpleCollision | null = null;
 
   for (const segment of segments) {
-    const collision = segmentCollision(body, segment);
+    const collision = segmentCollision(body, segment, contactVelocityTolerance);
     if (
       collision &&
       (!earliestCollision || collision.step < earliestCollision.step)

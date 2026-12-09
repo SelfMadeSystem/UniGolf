@@ -228,6 +228,27 @@ function RelAbsVec2Field({
   object,
   meta = schema.meta?.(),
 }: FieldComponentProps<typeof RelAbsVec2Schema>) {
+  const setRelative = useCallback(
+    (relative: boolean) => {
+      let { vec: v, relative: r } = value;
+      if (r === relative) return;
+      if (relative) {
+        // Convert to relative
+        if (meta?.relativeTo) {
+          const ref = (object as any)[meta.relativeTo];
+          v = v.sub(ref);
+        }
+      } else {
+        // Convert to absolute
+        if (meta?.relativeTo) {
+          const ref = (object as any)[meta.relativeTo];
+          v = v.add(ref);
+        }
+      }
+      onChange({ vec: v, relative });
+    },
+    [meta, object, onChange, value],
+  );
   return (
     <div className="flex items-center gap-2">
       <Vec2Field
@@ -237,14 +258,14 @@ function RelAbsVec2Field({
         object={object}
         meta={{
           ...meta,
-          relativeTo: value.relative ? (meta?.relativeTo ?? 'pos') : undefined,
+          relativeTo: value.relative ? meta?.relativeTo : undefined,
         }}
       />
       <label className="flex items-center gap-1">
         <input
           type="checkbox"
           checked={value.relative}
-          onChange={e => onChange({ ...value, relative: e.target.checked })}
+          onChange={e => setRelative(e.target.checked)}
         />
         Relative
       </label>

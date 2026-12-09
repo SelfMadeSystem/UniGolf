@@ -27,6 +27,7 @@ export const PolyObjectSchema = LevelObjectSchema.extend({
   shape: polyShapeSchema.default('rectangle'),
   rotation: rotationSchema.default(0),
   bounciness: numberSchema.nonnegative().default(1).meta({ step: 0.1 }),
+  z: numberSchema.default(0),
 });
 
 const CCW_ROT_TABLE = {
@@ -174,6 +175,7 @@ export abstract class PolyObject<
     yield* PolyObject.renderPoints({
       info,
       polys,
+      z: this.data.z,
       ...pathInfo,
       debug: this.data.debug,
     });

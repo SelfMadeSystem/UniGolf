@@ -23,6 +23,7 @@ export type PathInfo = {
   shadow?: boolean;
   outline?: number;
   waterWallHeight?: number;
+  z?: number;
 };
 
 export abstract class LevelObject<
@@ -106,6 +107,7 @@ export abstract class LevelObject<
     fillColor,
     height,
     shadow,
+    z,
   }: {
     info: RenderInfo;
     shadowPath?: Path2D;
@@ -115,27 +117,39 @@ export abstract class LevelObject<
     waterWallPath?: Path2D;
   } & PathInfo): Iterable<RenderPass> {
     if (outlineLayer !== undefined && outlineColor)
-      yield pass(outlineLayer, ctx => {
-        ctx.fillStyle = outlineColor;
-        ctx.fill(outlinePath);
-      });
-    yield pass(fillLayer, ctx => {
-      ctx.fillStyle = fillColor;
-      ctx.strokeStyle = fillColor;
-      ctx.lineWidth = 0.25;
-      ctx.fill(fillPath);
-      ctx.stroke(fillPath);
-    });
+      yield pass(
+        outlineLayer,
+        ctx => {
+          ctx.fillStyle = outlineColor;
+          ctx.fill(outlinePath);
+        },
+        z,
+      );
+    yield pass(
+      fillLayer,
+      ctx => {
+        ctx.fillStyle = fillColor;
+        ctx.strokeStyle = fillColor;
+        ctx.lineWidth = 0.25;
+        ctx.fill(fillPath);
+        ctx.stroke(fillPath);
+      },
+      z,
+    );
     if (
       height !== undefined &&
       height > 0 &&
       heightLayer !== undefined &&
       outlineColor
     ) {
-      yield pass(heightLayer, ctx => {
-        ctx.fillStyle = outlineColor;
-        ctx.fill(heightPath);
-      });
+      yield pass(
+        heightLayer,
+        ctx => {
+          ctx.fillStyle = outlineColor;
+          ctx.fill(heightPath);
+        },
+        z,
+      );
     }
     if (shadow && shadowPath) {
       yield pass(LAYERS.WALL_SHADOW, () => {
@@ -162,6 +176,7 @@ export abstract class LevelObject<
     shadow,
     outline,
     waterWallHeight,
+    z,
     debug = false,
   }: {
     info: RenderInfo;
@@ -192,6 +207,7 @@ export abstract class LevelObject<
       shadow,
       outline,
       waterWallHeight,
+      z,
     });
 
     if (debug) {

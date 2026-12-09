@@ -4,6 +4,7 @@ import type { AABB } from '@/utils/aabb';
 
 export type RenderPass = {
   layer: LAYERS;
+  z?: number;
   draw: (ctx: CanvasRenderingContext2D) => void;
 };
 
@@ -32,8 +33,9 @@ export interface Drawable {
 export function pass(
   layer: LAYERS,
   draw: (ctx: CanvasRenderingContext2D) => void,
+  z?: number,
 ): RenderPass {
-  return { layer, draw };
+  return { layer, z, draw };
 }
 
 export function renderDrawables(
@@ -42,14 +44,21 @@ export function renderDrawables(
   ctx: CanvasRenderingContext2D,
   passes: RenderPass[] = [],
 ) {
-  const renderPasses: RenderPass[][] = [];
+  const renderPasses: { withZ: RenderPass[]; withoutZ: RenderPass[] }[] = [];
 
   const addPasses = (passes: Iterable<RenderPass>) => {
     for (const pass of passes) {
       if (!renderPasses[pass.layer]) {
-        renderPasses[pass.layer] = [];
+        renderPasses[pass.layer] = {
+          withZ: [],
+          withoutZ: [],
+        };
       }
-      renderPasses[pass.layer]!.push(pass);
+      if (pass.z !== undefined) {
+        renderPasses[pass.layer]!.withZ.push(pass);
+      } else {
+        renderPasses[pass.layer]!.withoutZ.push(pass);
+      }
     }
   };
 
@@ -61,7 +70,12 @@ export function renderDrawables(
 
   for (const layerPasses of renderPasses) {
     if (!layerPasses) continue;
-    for (const pass of layerPasses) {
+    for (const pass of layerPasses.withoutZ) {
+      pass.draw(ctx);
+    }
+    for (const pass of layerPasses.withZ.sort(
+      (a, b) => (a.z ?? 0) - (b.z ?? 0),
+    )) {
       pass.draw(ctx);
     }
   }

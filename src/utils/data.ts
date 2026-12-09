@@ -44,6 +44,11 @@ export const RelAbsVec2Schema = z.object({
   relative: z.boolean(),
 });
 
+// for use in MovingWall
+export const InstantRelAbsVec2Schema = RelAbsVec2Schema.extend({
+  instant: z.boolean(),
+});
+
 // TODO: Make a proper color component
 export const rgbSchema = z.string();
 // .regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/);

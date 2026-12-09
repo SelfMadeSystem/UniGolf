@@ -15,6 +15,7 @@ import { PolyObject } from '@/game/objects/polyObject';
 import { pass } from '@/render/drawable';
 import { isCurrentScene, useEditScene } from '@/ui/sceneContext';
 import {
+  InstantRelAbsVec2Schema,
   NormalVec2Schema,
   RelAbsVec2Schema,
   Vec2Schema,
@@ -268,6 +269,41 @@ function RelAbsVec2Field({
           onChange={e => setRelative(e.target.checked)}
         />
         Relative
+      </label>
+    </div>
+  );
+}
+
+function InstantRelAbsVec2Field({
+  value,
+  onChange,
+  schema,
+  object,
+  meta = schema.meta?.(),
+}: FieldComponentProps<typeof InstantRelAbsVec2Schema>) {
+  const setInstant = useCallback(
+    (instant: boolean) => {
+      if (value.instant === instant) return;
+      onChange({ ...value, instant });
+    },
+    [onChange, value],
+  );
+  return (
+    <div className="flex items-center gap-2">
+      <RelAbsVec2Field
+        value={value}
+        onChange={v => onChange({ ...value, ...v })}
+        schema={schema}
+        object={object}
+        meta={meta}
+      />
+      <label className="flex items-center gap-1">
+        <input
+          type="checkbox"
+          checked={value.instant}
+          onChange={e => setInstant(e.target.checked)}
+        />
+        Instant
       </label>
     </div>
   );
@@ -755,6 +791,7 @@ function ArrayField({
 registerSchemaComponent(Vec2Schema, Vec2Field);
 registerSchemaComponent(NormalVec2Schema, NormalVec2Field);
 registerSchemaComponent(RelAbsVec2Schema, RelAbsVec2Field);
+registerSchemaComponent(InstantRelAbsVec2Schema, InstantRelAbsVec2Field);
 registerSchemaComponent(rgbSchema, ColorField);
 registerSchemaComponent(polyShapeSchema, PolyShapeField);
 registerSchemaComponent(floorShapeSchema, FloorShapeField);

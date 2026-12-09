@@ -4,28 +4,24 @@ import { KinematicObject, KinematicSchema } from './kinematicObject';
 import type { PathInfo } from './levelObject';
 import type { LevelRuntime } from '@/game/levelRuntime';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
-import {
-  RelAbsVec2Schema,
-  Vec2Schema,
-  numberSchema,
-  rgbSchema,
-} from '@/utils/data';
+import { InstantRelAbsVec2Schema, numberSchema, rgbSchema } from '@/utils/data';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
 
 export const MovingWallSchema = KinematicSchema.extend({
   poses: z
     .array(
-      RelAbsVec2Schema.default({
+      InstantRelAbsVec2Schema.default({
         vec: new Vector2(0, 0),
         relative: true,
+        instant: false,
       }).meta({
         showInEditor: true,
         relativeTo: 'pos',
       }),
     )
     .min(1)
-    .default([{ vec: new Vector2(0, 0), relative: true }]),
+    .default([{ vec: new Vector2(0, 0), relative: true, instant: false }]),
   speed: numberSchema.default(5),
   wallColor: rgbSchema.default('#388164'),
   wallOutlineColor: rgbSchema.default('#29694f'),
@@ -45,16 +41,36 @@ export class MovingWall extends KinematicObject<typeof MovingWallSchema> {
     super(options);
   }
 
-  getPosAtIndex(index: number): Vector2 {
-    const result = this.data.poses[index % this.data.poses.length]!;
-    if (result.relative) {
-      return result.vec;
+  getPosAtIndex(index: number): z.infer<typeof InstantRelAbsVec2Schema> {
+    return this.data.poses[index % this.data.poses.length]!;
+  }
+
+  getRelativePos(p: z.output<typeof InstantRelAbsVec2Schema>) {
+    if (p.relative) {
+      return p.vec;
     }
-    return result.vec.sub(this.data.position);
+    return p.vec.sub(this.data.position);
+  }
+
+  getAbsolutePos(p: z.output<typeof InstantRelAbsVec2Schema>) {
+    if (p.relative) {
+      return this.data.position.add(p.vec);
+    }
+    return p.vec;
   }
 
   nextPos(): Vector2 {
-    return this.getPosAtIndex(++this.moveIndex);
+    const pos = this.getPosAtIndex(++this.moveIndex);
+    if (pos.instant) {
+      this.prevPos = this.moveFrom = this.pos = this.getAbsolutePos(pos);
+      const peek = this.getPosAtIndex(this.moveIndex + 1);
+      if (peek.instant) {
+        // TODO: have a better way to report this error to the user
+        throw new Error('Consecutive instant poses are not allowed');
+      }
+      return this.nextPos();
+    }
+    return this.getRelativePos(pos);
   }
 
   override tick(runtime: LevelRuntime): void {
@@ -112,7 +128,7 @@ export class MovingWall extends KinematicObject<typeof MovingWallSchema> {
   override sceneReset(runtime: LevelRuntime): void {
     super.sceneReset(runtime);
     this.moveFrom = new Vector2(0, 0);
-    this.moveTo = this.getPosAtIndex(0);
+    this.moveTo = this.getRelativePos(this.getPosAtIndex(0));
     this.moveIndex = 0;
     this.setVelocityTowards(this.moveTo, this.speed);
   }

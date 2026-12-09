@@ -39,6 +39,11 @@ export const NormalVec2Schema = z.codec(
   },
 );
 
+export const RelAbsVec2Schema = z.object({
+  vec: Vec2Schema,
+  relative: z.boolean(),
+});
+
 // TODO: Make a proper color component
 export const rgbSchema = z.string();
 // .regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/);

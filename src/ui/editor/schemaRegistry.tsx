@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import z from 'zod';
+import z, { type GlobalMeta } from 'zod';
 import type { $ZodTypeDef } from 'zod/v4/core';
 
 export type FieldComponentProps<Z extends z.ZodType = z.ZodType> = {
@@ -7,6 +7,7 @@ export type FieldComponentProps<Z extends z.ZodType = z.ZodType> = {
   onChange: (v: z.output<Z>, undo?: () => void, redo?: () => void) => void;
   schema: Z;
   object: unknown;
+  meta?: GlobalMeta;
 };
 
 export type FieldComponent<Z extends z.ZodType = z.ZodType> = ComponentType<
@@ -48,4 +49,11 @@ export function getSchemaComponent(schema: z.ZodType): FieldComponent | null {
     return getSchemaComponent(schema.unwrap());
   }
   return null;
+}
+
+export function unwrapSchema<Z extends z.ZodType>(schema: Z): Z {
+  if ('unwrap' in schema && typeof schema.unwrap === 'function') {
+    return unwrapSchema(schema.unwrap() as Z);
+  }
+  return schema;
 }

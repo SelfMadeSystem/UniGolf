@@ -4,20 +4,28 @@ import { KinematicObject, KinematicSchema } from './kinematicObject';
 import type { PathInfo } from './levelObject';
 import type { LevelRuntime } from '@/game/levelRuntime';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
-import { Vec2Schema, numberSchema, rgbSchema } from '@/utils/data';
+import {
+  RelAbsVec2Schema,
+  Vec2Schema,
+  numberSchema,
+  rgbSchema,
+} from '@/utils/data';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
 
 export const MovingWallSchema = KinematicSchema.extend({
   poses: z
     .array(
-      Vec2Schema.default(new Vector2(0, 0)).meta({
+      RelAbsVec2Schema.default({
+        vec: new Vector2(0, 0),
+        relative: true,
+      }).meta({
         showInEditor: true,
         relativeTo: 'pos',
       }),
     )
     .min(1)
-    .default([new Vector2(0, 0)]),
+    .default([{ vec: new Vector2(0, 0), relative: true }]),
   speed: numberSchema.default(5),
   wallColor: rgbSchema.default('#388164'),
   wallOutlineColor: rgbSchema.default('#29694f'),
@@ -37,8 +45,16 @@ export class MovingWall extends KinematicObject<typeof MovingWallSchema> {
     super(options);
   }
 
+  getPosAtIndex(index: number): Vector2 {
+    const result = this.data.poses[index % this.data.poses.length]!;
+    if (result.relative) {
+      return result.vec;
+    }
+    return result.vec.sub(this.data.position);
+  }
+
   nextPos(): Vector2 {
-    return this.data.poses[++this.moveIndex % this.data.poses.length]!;
+    return this.getPosAtIndex(++this.moveIndex);
   }
 
   override tick(runtime: LevelRuntime): void {
@@ -95,7 +111,7 @@ export class MovingWall extends KinematicObject<typeof MovingWallSchema> {
   override sceneReset(runtime: LevelRuntime): void {
     super.sceneReset(runtime);
     this.moveFrom = new Vector2(0, 0);
-    this.moveTo = this.data.poses[0]!;
+    this.moveTo = this.getPosAtIndex(0);
     this.moveIndex = 0;
     this.setVelocityTowards(this.moveTo, this.speed);
   }

@@ -3,6 +3,7 @@ import {
   getSchemaComponent,
   registerSchemaComponent,
   registerZodTypeComponent,
+  unwrapSchema,
 } from './schemaRegistry';
 import { SelectObjectMode } from '@/game/editor/modes/selectObjectMode';
 import { Vec2PosMode } from '@/game/editor/modes/vec2PosMode';
@@ -15,6 +16,7 @@ import { pass } from '@/render/drawable';
 import { isCurrentScene, useEditScene } from '@/ui/sceneContext';
 import {
   NormalVec2Schema,
+  RelAbsVec2Schema,
   Vec2Schema,
   booleanSchema,
   floorShapeSchema,
@@ -38,12 +40,12 @@ function Vec2Field({
   onChange,
   schema,
   object,
+  meta = schema.meta?.(),
 }: FieldComponentProps<typeof Vec2Schema>) {
   const levelScene = useEditScene();
-  const meta = schema.meta?.();
   const showPicker = meta?.showInEditor === true;
-  const relativeTo = meta?.relativeTo as string | undefined;
-  const multiplier = (meta?.multiplier as number) ?? 1;
+  const relativeTo = meta?.relativeTo;
+  const multiplier = meta?.multiplier ?? 1;
   const [isPicking, setIsPicking] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const setX = useCallback(
@@ -214,6 +216,37 @@ function NormalVec2Field({
       >
         CCW
       </button>
+    </div>
+  );
+}
+
+function RelAbsVec2Field({
+  value,
+  onChange,
+  schema,
+  object,
+  meta = schema.meta?.(),
+}: FieldComponentProps<typeof RelAbsVec2Schema>) {
+  return (
+    <div className="flex items-center gap-2">
+      <Vec2Field
+        value={value.vec}
+        onChange={v => onChange({ ...value, vec: v })}
+        schema={unwrapSchema(schema).shape.vec}
+        object={object}
+        meta={{
+          ...meta,
+          relativeTo: value.relative ? (meta?.relativeTo ?? 'pos') : undefined,
+        }}
+      />
+      <label className="flex items-center gap-1">
+        <input
+          type="checkbox"
+          checked={value.relative}
+          onChange={e => onChange({ ...value, relative: e.target.checked })}
+        />
+        Relative
+      </label>
     </div>
   );
 }
@@ -441,18 +474,17 @@ function NumberField({
   value,
   schema,
   onChange,
+  meta = schema.meta?.(),
 }: FieldComponentProps<typeof numberSchema>) {
   let min = -Infinity;
   let max = Infinity;
-  let step = 1;
 
   if ('minValue' in schema && typeof schema.minValue === 'number')
     min = schema.minValue;
   if ('maxValue' in schema && typeof schema.maxValue === 'number')
     max = schema.maxValue;
 
-  const meta = schema.meta();
-  if (meta && 'step' in meta && typeof meta.step === 'number') step = meta.step;
+  const step = meta?.step ?? 1;
 
   return (
     <input
@@ -498,9 +530,9 @@ function ObjectIdField({
   value,
   onChange,
   schema,
+  meta = schema.meta?.(),
 }: FieldComponentProps<typeof objectIdSchema>) {
   const levelScene = useEditScene();
-  const meta = schema.meta();
   const ofType = meta?.ofType;
   const ObjectClass =
     typeof ofType === 'string' ? getLevelObjectClass(ofType) : null;
@@ -653,6 +685,7 @@ function ArrayField({
 
 registerSchemaComponent(Vec2Schema, Vec2Field);
 registerSchemaComponent(NormalVec2Schema, NormalVec2Field);
+registerSchemaComponent(RelAbsVec2Schema, RelAbsVec2Field);
 registerSchemaComponent(rgbSchema, ColorField);
 registerSchemaComponent(polyShapeSchema, PolyShapeField);
 registerSchemaComponent(floorShapeSchema, FloorShapeField);
@@ -661,5 +694,7 @@ registerSchemaComponent(numberSchema, NumberField);
 registerSchemaComponent(booleanSchema, BooleanField);
 registerSchemaComponent(stringSchema, StringField);
 registerSchemaComponent(objectIdSchema, ObjectIdField);
+registerZodTypeComponent('string', StringField);
+registerZodTypeComponent('boolean', BooleanField);
 registerZodTypeComponent('number', NumberField);
 registerZodTypeComponent('array', ArrayField);

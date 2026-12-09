@@ -29,6 +29,7 @@ import {
 } from '@/utils/data';
 import { excludeShape, unionPolygons } from '@/utils/shapeUtils';
 import { Vector2 } from '@/utils/vec';
+import { Icon } from '@iconify/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import z, { ZodArray } from 'zod';
 
@@ -641,15 +642,47 @@ function ArrayField({
   const itemSchema = arraySchema.element;
   const ItemComponent = getSchemaComponent(itemSchema);
 
-  const addItem = useCallback(() => {
-    onChange([...value, itemSchema.parse(undefined)]);
-  }, [value, onChange, itemSchema]);
-
   const removeItem = useCallback(
     (index: number) => {
       onChange(value.filter((_, i) => i !== index));
     },
     [value, onChange],
+  );
+
+  const moveUp = useCallback(
+    (index: number) => {
+      if (index === 0) {
+        // insert a new element at the start of the array
+        const newArray = [itemSchema.parse(undefined), ...value];
+        onChange(newArray);
+        return;
+      }
+      const newArray = [...value];
+      [newArray[index - 1], newArray[index]] = [
+        newArray[index],
+        newArray[index - 1],
+      ];
+      onChange(newArray);
+    },
+    [value, onChange, itemSchema],
+  );
+
+  const moveDown = useCallback(
+    (index: number) => {
+      if (index === value.length - 1) {
+        // insert a new element at the end of the array
+        const newArray = [...value, itemSchema.parse(undefined)];
+        onChange(newArray);
+        return;
+      }
+      const newArray = [...value];
+      [newArray[index], newArray[index + 1]] = [
+        newArray[index + 1],
+        newArray[index],
+      ];
+      onChange(newArray);
+    },
+    [value, onChange, itemSchema],
   );
 
   if (!ItemComponent) {
@@ -671,14 +704,29 @@ function ArrayField({
             schema={itemSchema}
             object={object}
           />
-          <button type="button" onClick={() => removeItem(index)}>
-            Remove
+          <button
+            className="rounded bg-blue-600 px-2 py-1 text-white disabled:cursor-not-allowed disabled:bg-blue-800"
+            type="button"
+            onClick={() => moveUp(index)}
+          >
+            <Icon icon="mdi:arrow-up" />
+          </button>
+          <button
+            className="rounded bg-blue-600 px-2 py-1 text-white disabled:cursor-not-allowed disabled:bg-blue-800"
+            type="button"
+            onClick={() => moveDown(index)}
+          >
+            <Icon icon="mdi:arrow-down" />
+          </button>
+          <button
+            className="rounded bg-red-600 px-2 py-1 text-white disabled:cursor-not-allowed disabled:bg-red-800"
+            type="button"
+            onClick={() => removeItem(index)}
+          >
+            <Icon icon="mdi:delete" />
           </button>
         </div>
       ))}
-      <button type="button" onClick={addItem}>
-        Add Item
-      </button>
     </div>
   );
 }

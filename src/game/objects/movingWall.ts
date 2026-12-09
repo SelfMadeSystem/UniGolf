@@ -60,7 +60,8 @@ export class MovingWall extends KinematicObject<typeof MovingWallSchema> {
   override tick(runtime: LevelRuntime): void {
     super.tick(runtime);
 
-    if (this.moveTo.equals(this.moveFrom)) return;
+    if (this.data.poses.length <= 1 && this.moveTo.equals(this.moveFrom))
+      return;
 
     // if past moveTo, swap moveTo and moveFrom
     if (this.hasReached(this.moveTo)) {

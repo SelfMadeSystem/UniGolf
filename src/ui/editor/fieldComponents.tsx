@@ -699,6 +699,10 @@ function ArrayField({
   const itemSchema = arraySchema.element;
   const ItemComponent = getSchemaComponent(itemSchema);
 
+  const addItem = useCallback(() => {
+    onChange([...value, itemSchema.parse(undefined)]);
+  }, [value, onChange, itemSchema]);
+
   const removeItem = useCallback(
     (index: number) => {
       onChange(value.filter((_, i) => i !== index));
@@ -762,21 +766,21 @@ function ArrayField({
             object={object}
           />
           <button
-            className="rounded bg-blue-600 px-2 py-1 text-white disabled:cursor-not-allowed disabled:bg-blue-800"
+            className="cursor-pointer rounded bg-blue-600 px-2 py-1 text-white disabled:cursor-not-allowed disabled:bg-blue-800"
             type="button"
             onClick={() => moveUp(index)}
           >
             <Icon icon="mdi:arrow-up" />
           </button>
           <button
-            className="rounded bg-blue-600 px-2 py-1 text-white disabled:cursor-not-allowed disabled:bg-blue-800"
+            className="cursor-pointer rounded bg-blue-600 px-2 py-1 text-white disabled:cursor-not-allowed disabled:bg-blue-800"
             type="button"
             onClick={() => moveDown(index)}
           >
             <Icon icon="mdi:arrow-down" />
           </button>
           <button
-            className="rounded bg-red-600 px-2 py-1 text-white disabled:cursor-not-allowed disabled:bg-red-800"
+            className="cursor-pointer rounded bg-red-600 px-2 py-1 text-white disabled:cursor-not-allowed disabled:bg-red-800"
             type="button"
             onClick={() => removeItem(index)}
           >
@@ -784,6 +788,13 @@ function ArrayField({
           </button>
         </div>
       ))}
+      <button
+        className="ml-auto w-fit cursor-pointer rounded bg-green-600 px-2 py-1 text-white disabled:cursor-not-allowed disabled:bg-green-800"
+        type="button"
+        onClick={addItem}
+      >
+        <Icon icon="mdi:plus" />
+      </button>
     </div>
   );
 }

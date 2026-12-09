@@ -39,7 +39,8 @@ export function getSchemaComponent(schema: z.ZodType): FieldComponent | null {
     // this schema won't be in the registry, so it should stay hidden if we don't unwrap it
     return null;
   }
-  if (componentRegistry.has(schema)) {
+  // .has doesn't behave the same as .get for some reason
+  if (componentRegistry.get(schema)) {
     return (componentRegistry.get(schema)?.comp as FieldComponent) ?? null;
   }
   if (zodTypeMap.has(schema.type)) {

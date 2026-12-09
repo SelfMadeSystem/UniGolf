@@ -21,3 +21,22 @@ export function setCopiedObjectProperties(
 ) {
   $copiedObjectProperties.set(properties);
 }
+
+/**
+ * Deeply clones a property value, handling objects, arrays, and custom clone methods.
+ *
+ * Doesn't handle circular references.
+ * @param value The value to clone.
+ * @returns A deep clone of the value.
+ */
+export function clonePropertyValue<T>(value: T): T {
+  if (!value || typeof value !== 'object') {
+    return value;
+  }
+  if ('clone' in value && typeof value.clone === 'function')
+    return value.clone();
+  if (Array.isArray(value)) return value.map(clonePropertyValue) as T;
+  return Object.fromEntries(
+    Object.entries(value).map(([k, v]) => [k, clonePropertyValue(v)]),
+  ) as T;
+}

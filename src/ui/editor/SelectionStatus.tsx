@@ -1,8 +1,11 @@
 import { ObjectPropertyEditor } from './ObjectPropertyEditor';
-import { $copiedObjectProperties, $selectedObjects } from '@/game/editor/state';
+import {
+  $copiedObjectProperties,
+  $selectedObjects,
+  clonePropertyValue,
+} from '@/game/editor/state';
 import { LevelObject } from '@/game/objects/levelObject';
 import { isCurrentScene, useEditScene } from '@/ui/sceneContext';
-import { Vector2 } from '@/utils/vec';
 import { useStore } from '@nanostores/react';
 import { useCallback } from 'react';
 
@@ -73,16 +76,4 @@ export function SelectionStatus() {
       <ObjectPropertyEditor />
     </div>
   );
-}
-
-function clonePropertyValue<T>(value: T): T {
-  if (value instanceof Vector2) {
-    return value.clone() as T;
-  }
-
-  if (value && typeof value === 'object') {
-    return structuredClone(value);
-  }
-
-  return value;
 }

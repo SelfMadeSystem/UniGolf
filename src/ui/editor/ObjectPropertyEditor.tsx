@@ -3,11 +3,11 @@ import { getSchemaComponent } from './schemaRegistry';
 import type { HistoryState } from '@/game/editor/historyManager';
 import {
   $selectedObjects,
+  clonePropertyValue,
   setCopiedObjectProperties,
 } from '@/game/editor/state';
 import { LevelObject } from '@/game/objects/levelObject';
 import { isCurrentScene, useEditScene } from '@/ui/sceneContext';
-import { Vector2 } from '@/utils/vec';
 import { useStore } from '@nanostores/react';
 import { atom } from 'nanostores';
 import { useCallback, useState, useSyncExternalStore } from 'react';
@@ -95,18 +95,6 @@ function SingleObjectPropertyEditor({ object }: { object: LevelObject }) {
       </div>
     </details>
   );
-}
-
-function clonePropertyValue<T>(value: T): T {
-  if (value instanceof Vector2) {
-    return value.clone() as T;
-  }
-
-  if (value && typeof value === 'object') {
-    return structuredClone(value);
-  }
-
-  return value;
 }
 
 function useObjectData(object: LevelObject, fieldKey: string) {

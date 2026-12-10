@@ -146,6 +146,7 @@ export class Floor extends PolyObject<typeof FloorSchema> {
       );
 
       const pattern = createRepeatingPattern(
+        ctx,
         shapeCanvas,
         dprZoom,
         this.floorShapeSize,

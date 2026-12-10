@@ -38,6 +38,7 @@ export class BreakableWall extends PolyObject<typeof WallSchema> {
       fillLayer: LAYERS.WALL_FILL,
       outlineColor: this.data.wallOutlineColor,
       fillColor: createRepeatingPattern(
+        info.ctx,
         getCacheCanvas(
           `breakableWall:${this.data.wallColor}`,
           (ctx, scale, size) => {

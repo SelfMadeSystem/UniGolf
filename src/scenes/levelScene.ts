@@ -79,6 +79,7 @@ export abstract class LevelScene extends Scene {
     this.levelRenderer.render(
       {
         ...info,
+        ctx,
         visibleArea,
         zoom: this.cameraZoom,
         dprZoom: this.cameraZoom * window.devicePixelRatio,

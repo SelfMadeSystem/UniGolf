@@ -22,10 +22,9 @@ export function calculateScaleFactor(
   return scale;
 }
 
-const ctx = document.createElement('canvas').getContext('2d')!;
-
 /**
  * Creates a repeating pattern for a given image, taking into account device pixel ratio zoom, size, and optional translation.
+ * @param ctx The rendering context used to create the pattern
  * @param image The source image for the pattern
  * @param dprZoom The device pixel ratio zoom factor
  * @param size The size of the pattern
@@ -33,6 +32,7 @@ const ctx = document.createElement('canvas').getContext('2d')!;
  * @returns The created CanvasPattern
  */
 export function createRepeatingPattern(
+  ctx: CanvasRenderingContext2D,
   image: CanvasImageSource,
   dprZoom: number,
   size: Vector2,

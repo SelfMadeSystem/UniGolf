@@ -16,6 +16,13 @@ export type CanvasRenderInfo = {
 };
 
 export type RenderInfo = CanvasRenderInfo & {
+  /**
+   * The rendering context.
+   * For use only to create graphics resources like patterns and gradients.
+   *
+   * Do not use to draw directly; use RenderPass instead.
+   */
+  ctx: CanvasRenderingContext2D;
   visibleArea: AABB;
   zoom: number;
   dprZoom: number;

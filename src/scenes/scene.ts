@@ -1,4 +1,4 @@
-import type { CanvasRenderInfo, RenderInfo } from '@/render/drawable';
+import type { CanvasRenderInfo } from '@/render/drawable';
 import type { PointerEventHandler, PointerInfo } from '@/render/pointerEvents';
 
 export abstract class Scene implements PointerEventHandler {

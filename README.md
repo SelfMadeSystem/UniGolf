@@ -1,6 +1,6 @@
 # UniGolfJS
 
-Recreation of MonoGolf in JavaScript. Original [UniGolf](https://github.com/SelfMadeSystem/UniGolf) was made in Godot, but I felt more comfortable continuing the game in TypeScript.
+Recreation of MonoGolf in JavaScript. Original [UniGolf](https://github.com/SelfMadeSystem/UniGolf-Godot) was made in Godot, but I felt more comfortable continuing the game in TypeScript.
 
 ## Installation
 

@@ -13,12 +13,14 @@ import type z from 'zod';
 
 export const LevelObjectSchema = GameObjectSchema.extend({});
 
+type DrawType = string | CanvasGradient | CanvasPattern;
+
 export type PathInfo = {
   outlineLayer?: number;
   heightLayer?: number;
   fillLayer: number;
-  outlineColor?: string | CanvasGradient | CanvasPattern;
-  fillColor: string | CanvasGradient | CanvasPattern;
+  outlineColor?: DrawType;
+  fillColor: DrawType | ([DrawType, DrawType, number] | DrawType)[];
   height?: number;
   shadow?: boolean;
   outline?: number;
@@ -128,11 +130,19 @@ export abstract class LevelObject<
     yield pass(
       fillLayer,
       ctx => {
-        ctx.fillStyle = fillColor;
-        ctx.strokeStyle = fillColor;
-        ctx.lineWidth = 0.25;
-        ctx.fill(fillPath);
-        ctx.stroke(fillPath);
+        ctx.save();
+        ctx.clip(fillPath);
+        for (const c of Array.isArray(fillColor) ? fillColor : [fillColor]) {
+          const [fill, stroke, lineWidth] = Array.isArray(c)
+            ? c
+            : ([c, c, 0.25] as const);
+          ctx.fillStyle = fill;
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = lineWidth;
+          ctx.fill(fillPath);
+          ctx.stroke(fillPath);
+        }
+        ctx.restore();
       },
       z,
     );

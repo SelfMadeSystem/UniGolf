@@ -2,7 +2,7 @@ import { LAYERS, defaultLevelConfig } from '../levelConfig';
 import { registerLevelObject } from '../levelObjectRegistry';
 import type { PathInfo } from './levelObject';
 import { PolyObject, PolyObjectSchema } from './polyObject';
-import { MAX_CANVAS_DIM, getCacheCanvas } from '@/render/canvasCache';
+import { MAX_CANVAS_DIM, getCacheBitmap } from '@/render/canvasCache';
 import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
 import { floorShapeSchema, numberSchema, rgbSchema } from '@/utils/data';
 import {
@@ -95,7 +95,7 @@ export class Floor extends PolyObject<typeof FloorSchema> {
       ctx.clip(path);
 
       const { floorShape, floorColor } = this.data;
-      const shapeCanvas = getCacheCanvas(
+      const shapeCanvas = getCacheBitmap(
         `floor:${floorShape.toString()}:${floorColor}`,
         (cctx, scale) => {
           cctx.fillStyle = floorColor;

@@ -4,7 +4,7 @@ import type { PathInfo } from './levelObject';
 import { PolyObject, PolyObjectSchema } from './polyObject';
 import type { RigidBody } from './rigidBody';
 import type { LevelRuntime } from '@/game/levelRuntime';
-import { getCacheCanvas } from '@/render/canvasCache';
+import { getCacheBitmap } from '@/render/canvasCache';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
 import { numberSchema, rgbSchema } from '@/utils/data';
 import { createRepeatingPattern } from '@/utils/drawUtils';
@@ -39,7 +39,7 @@ export class BreakableWall extends PolyObject<typeof WallSchema> {
       outlineColor: this.data.wallOutlineColor,
       fillColor: createRepeatingPattern(
         info.ctx,
-        getCacheCanvas(
+        getCacheBitmap(
           `breakableWall:${this.data.wallColor}`,
           (ctx, scale, size) => {
             const inset = scale;

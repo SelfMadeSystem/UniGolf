@@ -89,16 +89,16 @@ export class Renderer {
       });
     };
 
-    window.addEventListener('pointerdown', pointerDownHandler);
-    window.addEventListener('pointermove', pointerMoveHandler);
+    this.canvas.addEventListener('pointerdown', pointerDownHandler);
+    this.canvas.addEventListener('pointermove', pointerMoveHandler);
     window.addEventListener('pointerup', pointerUpHandler);
     window.addEventListener('keydown', keyDownHandler);
     // wheel on canvas for zoom towards pointer
     this.ctx.canvas.addEventListener('wheel', wheelHandler, { passive: false });
 
     this.stopCbs.push(() => {
-      window.removeEventListener('pointerdown', pointerDownHandler);
-      window.removeEventListener('pointermove', pointerMoveHandler);
+      this.canvas.removeEventListener('pointerdown', pointerDownHandler);
+      this.canvas.removeEventListener('pointermove', pointerMoveHandler);
       window.removeEventListener('pointerup', pointerUpHandler);
       window.removeEventListener('keydown', keyDownHandler);
       this.ctx.canvas.removeEventListener(

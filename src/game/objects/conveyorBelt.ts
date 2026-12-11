@@ -21,7 +21,6 @@ const ARROW_UPSCALE = 10;
 const ARROW_SIZE = 25;
 const ARROW_WIDTH = 0.2;
 const ARROW_HEIGHT = 0.3;
-const GROOVES_WIDTH = 2;
 
 export class ConveyorBelt extends PolyObject<typeof ConveyorBeltSchema> {
   static override schema = ConveyorBeltSchema;
@@ -30,8 +29,9 @@ export class ConveyorBelt extends PolyObject<typeof ConveyorBeltSchema> {
   static getArrowPattern(
     arrowColor: string,
     groovesColor: string,
+    outlineWidth: number,
   ): CanvasPattern {
-    const key = `${arrowColor}:${groovesColor}`;
+    const key = `${arrowColor}:${groovesColor}:${outlineWidth}`;
     if (this.arrowPatterns.has(key)) {
       return this.arrowPatterns.get(key)!;
     }
@@ -60,7 +60,7 @@ export class ConveyorBelt extends PolyObject<typeof ConveyorBeltSchema> {
     ctx.fill();
 
     ctx.strokeStyle = groovesColor;
-    ctx.lineWidth = ARROW_UPSCALE * GROOVES_WIDTH;
+    ctx.lineWidth = ARROW_UPSCALE * outlineWidth;
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(size, 0);
@@ -106,7 +106,7 @@ export class ConveyorBelt extends PolyObject<typeof ConveyorBeltSchema> {
       const path = this.getPath();
       ctx.strokeStyle = this.data.conveyorGroovesColor;
       ctx.lineJoin = 'round';
-      ctx.lineWidth = GROOVES_WIDTH;
+      ctx.lineWidth = info.config.outlineWidth;
       ctx.stroke(path);
     });
     // Draw animated directional arrows using pattern
@@ -116,6 +116,7 @@ export class ConveyorBelt extends PolyObject<typeof ConveyorBeltSchema> {
       const pattern = ConveyorBelt.getArrowPattern(
         this.data.conveyorArrowColor,
         this.data.conveyorGroovesColor,
+        info.config.outlineWidth,
       );
 
       const offset = tickWithInterp * this.data.conveyorSpeed * ARROW_UPSCALE;
@@ -131,8 +132,7 @@ export class ConveyorBelt extends PolyObject<typeof ConveyorBeltSchema> {
       ctx.clip(path);
 
       // Apply animation offset by translating
-      const arrowPatternSize = ARROW_SIZE * ARROW_UPSCALE;
-      const aabb = this.getAABB().expand(arrowPatternSize); // Expand AABB to ensure arrows cover the entire area
+      const aabb = this.getAABB();
       ctx.fillStyle = pattern;
       ctx.fillRect(-aabb.width, -aabb.height, aabb.width * 2, aabb.height * 2);
 

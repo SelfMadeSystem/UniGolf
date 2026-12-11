@@ -17,18 +17,21 @@ export const SlopeSchema = PolyObjectSchema.extend({
 });
 
 const ARROW_UPSCALE = 10;
+const ARROW_SIZE = 25;
+const ARROW_WIDTH = 0.25;
+const ARROW_HEIGHT = 0.4;
 
 export class Slope extends PolyObject<typeof SlopeSchema> {
   static override schema = SlopeSchema;
   static arrowPatterns: Map<string, CanvasPattern> = new Map();
 
-  static getArrowPattern(direction: Vector2, color: string): CanvasPattern {
-    const key = `${direction.toString()},${color}`;
+  static getArrowPattern(color: string): CanvasPattern {
+    const key = `${color}`;
     if (this.arrowPatterns.has(key)) {
       return this.arrowPatterns.get(key)!;
     }
 
-    const size = 25 * ARROW_UPSCALE; // Base size of the arrow pattern
+    const size = ARROW_SIZE * ARROW_UPSCALE; // Base size of the arrow pattern
     // Create a temporary canvas to draw the arrow pattern
     const tempCanvas = document.createElement('canvas');
     tempCanvas.width = size;
@@ -38,20 +41,19 @@ export class Slope extends PolyObject<typeof SlopeSchema> {
 
     // Draw an arrow pointing in the direction of the slope
     const center = new Vector2(size / 2);
-    const arrowAngle = direction.angle();
 
     ctx.beginPath();
-    for (let i = 0; i < 3; i++) {
-      const angle = arrowAngle + (i * 2 * Math.PI) / 3;
-      const point = center.add(
-        new Vector2(Math.cos(angle), Math.sin(angle)).mult(size / 4),
-      );
-      if (i === 0) {
-        ctx.moveTo(point.x, point.y);
-      } else {
-        ctx.lineTo(point.x, point.y);
-      }
-    }
+    const arrowWidth = size * ARROW_WIDTH;
+    const arrowHeight = size * ARROW_HEIGHT;
+    ctx.beginPath();
+    ctx.moveTo(center.x + arrowWidth, center.y);
+    ctx.lineTo(center.x, center.y - arrowHeight);
+    ctx.lineTo(center.x - arrowWidth, center.y - arrowHeight);
+    ctx.lineTo(center.x, center.y);
+    ctx.lineTo(center.x - arrowWidth, center.y + arrowHeight);
+    ctx.lineTo(center.x, center.y + arrowHeight);
+    ctx.closePath();
+    ctx.fill();
     ctx.fill();
 
     const pattern = ctx.createPattern(tempCanvas, 'repeat')!;
@@ -69,18 +71,28 @@ export class Slope extends PolyObject<typeof SlopeSchema> {
 
   override *render(info: RenderInfo): Iterable<RenderPass> {
     yield* this.polyRender(info);
-    // Draw slope direction arrow
+
     yield pass(LAYERS.FLOOR_OBJECTS_3, ctx => {
       const path = this.getPath();
-      const pattern = Slope.getArrowPattern(
-        this.data.slopeDirection,
-        this.data.slopeArrowColor,
-      );
+      ctx.strokeStyle = this.data.slopeArrowColor;
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = info.config.outlineWidth;
+      ctx.stroke(path);
+    });
+
+    // Draw slope direction arrow
+    yield pass(LAYERS.FLOOR_OBJECTS_2, ctx => {
+      const path = this.getPath();
+      const pattern = Slope.getArrowPattern(this.data.slopeArrowColor);
       ctx.save();
       ctx.clip(path);
       ctx.fillStyle = pattern;
-      ctx.scale(1 / ARROW_UPSCALE, 1 / ARROW_UPSCALE);
-      const aabb = this.getAABB().scale(ARROW_UPSCALE);
+      pattern.setTransform(
+        new DOMMatrix()
+          .scale(1 / ARROW_UPSCALE)
+          .rotate((this.data.slopeDirection.angle() * 180) / Math.PI),
+      );
+      const aabb = this.getAABB();
       ctx.fillRect(aabb.left, aabb.top, aabb.width, aabb.height);
       ctx.restore();
     });

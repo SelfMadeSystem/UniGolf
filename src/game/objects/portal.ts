@@ -52,7 +52,7 @@ export class Portal extends CircleObject<typeof PortalSchema> {
       outlineColor: this.data.portalOutlineColor,
       fillColor: this.data.portalColor,
       height: 0,
-      outline: info.config.outlineWidth,
+      outlineOutset: info.config.outlineWidth,
     };
   }
 

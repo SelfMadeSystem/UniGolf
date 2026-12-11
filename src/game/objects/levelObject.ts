@@ -13,20 +13,43 @@ import type z from 'zod';
 
 export const LevelObjectSchema = GameObjectSchema.extend({});
 
-type DrawType = string | CanvasGradient | CanvasPattern;
+type CanvasDrawType = string | CanvasGradient | CanvasPattern;
+type DrawFillStroke = [CanvasDrawType, CanvasDrawType, number];
+type SingleDrawType = CanvasDrawType | DrawFillStroke;
+type DrawType = CanvasDrawType | SingleDrawType[];
 
 export type PathInfo = {
   outlineLayer?: number;
   heightLayer?: number;
   fillLayer: number;
   outlineColor?: DrawType;
-  fillColor: DrawType | ([DrawType, DrawType, number] | DrawType)[];
+  fillColor: DrawType;
   height?: number;
   shadow?: boolean;
-  outline?: number;
+  outlineOutset?: number;
+  lineWidth?: number;
   waterWallHeight?: number;
   z?: number;
 };
+
+function draw(
+  ctx: CanvasRenderingContext2D,
+  color: DrawType,
+  path: Path2D,
+  lineWidth: number,
+) {
+  for (const c of Array.isArray(color) ? color : [color]) {
+    const [fill, stroke, lw] = Array.isArray(c)
+      ? c
+      : ([c, c, lineWidth] as const);
+    ctx.fillStyle = fill;
+    ctx.fill(path);
+    if (lw <= 0) continue;
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lw;
+    ctx.stroke(path);
+  }
+}
 
 export abstract class LevelObject<
   SchemaType extends typeof LevelObjectSchema = typeof LevelObjectSchema,
@@ -109,6 +132,7 @@ export abstract class LevelObject<
     fillColor,
     height,
     shadow,
+    lineWidth = 0.25,
     z,
   }: {
     info: RenderInfo;
@@ -122,8 +146,9 @@ export abstract class LevelObject<
       yield pass(
         outlineLayer,
         ctx => {
-          ctx.fillStyle = outlineColor;
-          ctx.fill(outlinePath);
+          ctx.lineJoin = 'round';
+          ctx.lineCap = 'round';
+          draw(ctx, outlineColor, outlinePath, lineWidth);
         },
         z,
       );
@@ -132,16 +157,9 @@ export abstract class LevelObject<
       ctx => {
         ctx.save();
         ctx.clip(fillPath);
-        for (const c of Array.isArray(fillColor) ? fillColor : [fillColor]) {
-          const [fill, stroke, lineWidth] = Array.isArray(c)
-            ? c
-            : ([c, c, 0.25] as const);
-          ctx.fillStyle = fill;
-          ctx.strokeStyle = stroke;
-          ctx.lineWidth = lineWidth;
-          ctx.fill(fillPath);
-          ctx.stroke(fillPath);
-        }
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        draw(ctx, fillColor, fillPath, lineWidth);
         ctx.restore();
       },
       z,
@@ -155,8 +173,9 @@ export abstract class LevelObject<
       yield pass(
         heightLayer,
         ctx => {
-          ctx.fillStyle = outlineColor;
-          ctx.fill(heightPath);
+          ctx.lineJoin = 'round';
+          ctx.lineCap = 'round';
+          draw(ctx, outlineColor, heightPath, lineWidth);
         },
         z,
       );
@@ -170,6 +189,12 @@ export abstract class LevelObject<
       yield pass(LAYERS.WATER_WALL_FILL, ctx => {
         ctx.fillStyle = info.config.waterWallColor;
         ctx.fill(waterWallPath);
+        if (lineWidth <= 0) return;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = info.config.waterWallColor;
+        ctx.lineWidth = lineWidth;
+        ctx.stroke(waterWallPath);
       });
     }
   }
@@ -184,7 +209,8 @@ export abstract class LevelObject<
     fillColor,
     height,
     shadow,
-    outline,
+    outlineOutset,
+    lineWidth,
     waterWallHeight,
     z,
     debug = false,
@@ -196,7 +222,7 @@ export abstract class LevelObject<
     const { shadowPath, heightPath, outlinePath, fillPath, waterWallPath } =
       generatePathsFromPolys(
         polys,
-        outline ?? 0,
+        outlineOutset ?? 0,
         height ?? 0,
         waterWallHeight ?? 0,
       );
@@ -215,7 +241,8 @@ export abstract class LevelObject<
       fillColor,
       height,
       shadow,
-      outline,
+      outlineOutset,
+      lineWidth,
       waterWallHeight,
       z,
     });

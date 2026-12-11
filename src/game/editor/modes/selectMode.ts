@@ -19,6 +19,8 @@ export class SelectMode implements InteractionMode {
 
     yield pass(LAYERS.EDITOR, ctx => {
       ctx.save();
+      ctx.lineJoin = 'miter';
+      ctx.lineCap = 'butt';
       ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
       ctx.strokeStyle = '#FFFFFF';
       ctx.lineWidth = 1;

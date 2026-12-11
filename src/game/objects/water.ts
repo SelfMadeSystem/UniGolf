@@ -21,7 +21,7 @@ export class Water extends PolyObject<typeof WaterSchema> {
       outlineColor: 'transparent',
       fillColor: 'transparent',
       height: 0,
-      outline: 0,
+      outlineOutset: 0,
       shadow: true,
     };
   }

@@ -93,7 +93,7 @@ export class Slope extends PolyObject<typeof SlopeSchema> {
       outlineColor: '#00000000',
       fillColor: this.data.slopeColor,
       height: 0,
-      outline: 0,
+      outlineOutset: 0,
     };
   }
 

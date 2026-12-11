@@ -240,7 +240,7 @@ export abstract class RigidBody<
       height = lerp(height, 0, interp);
     }
 
-    if (radius <= (pathInfo.outline ?? 0)) return;
+    if (radius <= (pathInfo.outlineOutset ?? 0)) return;
 
     const shadowPath = new Path2D();
     shadowPath.arc(pos.x, pos.y, radius, 0, Math.PI * 2);
@@ -251,7 +251,7 @@ export abstract class RigidBody<
     fillPath.arc(
       pos.x,
       pos.y - height,
-      radius - (pathInfo.outline ?? 0),
+      radius - (pathInfo.outlineOutset ?? 0),
       0,
       Math.PI * 2,
     );

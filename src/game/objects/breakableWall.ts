@@ -63,7 +63,7 @@ export class BreakableWall extends PolyObject<typeof WallSchema> {
       ),
       height: wallHeight,
       shadow: true,
-      outline: -outlineWidth,
+      outlineOutset: -outlineWidth,
     };
   }
 

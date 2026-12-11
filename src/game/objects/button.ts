@@ -50,7 +50,7 @@ export class Button extends PolyObject<typeof ButtonSchema> {
     const path = path2d(polys);
     yield pass(LAYERS.FLOOR_OBJECTS_1, ctx => {
       ctx.strokeStyle = this.data.buttonOutlineColor;
-      ctx.lineJoin = 'miter';
+      ctx.lineJoin = 'round';
       ctx.lineWidth = 6;
       ctx.stroke(path);
     });
@@ -102,7 +102,7 @@ export class Button extends PolyObject<typeof ButtonSchema> {
           : this.data.buttonColor,
       height: lerp(buttonHeight, 0, progress),
       shadow: false,
-      outline: 0,
+      outlineOutset: -outlineWidth,
       waterWallHeight: waterWallHeight - outlineWidth,
     };
   }

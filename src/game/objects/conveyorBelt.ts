@@ -74,7 +74,7 @@ export class ConveyorBelt extends PolyObject<typeof ConveyorBeltSchema> {
       outlineColor: '#00000000',
       fillColor: this.data.conveyorColor,
       height: 0,
-      outline: 0,
+      outlineOutset: 0,
     };
   }
 

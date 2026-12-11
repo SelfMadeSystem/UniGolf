@@ -100,8 +100,7 @@ export class MovingWall extends KinematicObject<typeof MovingWallSchema> {
       outlineColor: this.data.wallOutlineColor,
       fillColor: this.data.wallColor,
       height: wallHeight,
-      shadow: true,
-      outline: outlineWidth,
+      lineWidth: outlineWidth * 2,
       waterWallHeight: waterWallHeight - outlineWidth,
     };
   }

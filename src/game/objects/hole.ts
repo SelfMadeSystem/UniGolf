@@ -48,7 +48,7 @@ export class Hole extends CircleObject<typeof HoleSchema> {
       outlineColor: this.data.teeColor,
       fillColor: '#000000',
       height: 0,
-      outline: HOLE_OUTLINE_WIDTH,
+      outlineOutset: HOLE_OUTLINE_WIDTH,
     };
   }
 

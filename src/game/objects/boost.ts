@@ -78,7 +78,7 @@ export class Boost extends PolyObject<typeof BoostSchema> {
       outlineColor: '#00FF00',
       fillColor: blendColors(C1, C2, this.boostTime / BOOST_EFFECT_TIME),
       height: 0,
-      outline: info.config.outlineWidth,
+      lineWidth: info.config.outlineWidth * 2,
     };
   }
 

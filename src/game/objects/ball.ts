@@ -23,7 +23,7 @@ export class Ball extends RigidBody<typeof BallSchema> {
       outlineColor: '#000',
       fillColor: this.data.color,
       height: 4,
-      outline: 2,
+      outlineOutset: 2,
     };
   }
 }

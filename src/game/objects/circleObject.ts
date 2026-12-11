@@ -69,7 +69,7 @@ export abstract class CircleObject<
     shadowPath.arc(
       pos.x,
       pos.y,
-      this.data.radius + (pathInfo.outline ?? 0),
+      this.data.radius + (pathInfo.outlineOutset ?? 0),
       0,
       Math.PI * 2,
     );
@@ -77,14 +77,14 @@ export abstract class CircleObject<
     outlinePath.arc(
       pos.x,
       pos.y,
-      this.data.radius + (pathInfo.outline ?? 0),
+      this.data.radius + (pathInfo.outlineOutset ?? 0),
       0,
       Math.PI,
     );
     outlinePath.arc(
       pos.x,
       pos.y - (pathInfo.height ?? 0),
-      this.data.radius + (pathInfo.outline ?? 0),
+      this.data.radius + (pathInfo.outlineOutset ?? 0),
       Math.PI,
       0,
     );

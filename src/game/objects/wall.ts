@@ -31,8 +31,7 @@ export class Wall extends PolyObject<typeof WallSchema> {
       outlineColor: this.data.wallOutlineColor,
       fillColor: this.data.wallColor,
       height: wallHeight,
-      shadow: true,
-      outline: outlineWidth,
+      lineWidth: outlineWidth * 2,
       waterWallHeight: waterWallHeight - outlineWidth,
     };
   }

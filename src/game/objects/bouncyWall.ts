@@ -83,12 +83,12 @@ export class BouncyWall extends PolyObject<typeof BouncyWallSchema> {
       outlineColor: this.data.bouncyWallOutlineColor,
       fillColor: [
         fillColor,
-        [fillPattern, fillColor, 8],
-        ['#0000', '#fff2', 4],
+        [fillPattern, fillColor, info.config.outlineWidth * 4],
+        ['#0000', '#fff2', info.config.outlineWidth * 2],
       ],
       height: wallHeight,
       shadow: true,
-      outline: outlineWidth,
+      lineWidth: outlineWidth * 2,
       waterWallHeight: waterWallHeight - outlineWidth,
     };
   }

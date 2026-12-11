@@ -251,6 +251,8 @@ export class EditManager implements Drawable, PointerEventHandler {
         ctx.save();
         ctx.strokeStyle = '#FFFFFF';
         ctx.lineWidth = 2;
+        ctx.lineJoin = 'miter';
+        ctx.lineCap = 'butt';
         ctx.setLineDash([5, 5]);
         ctx.lineDashOffset = info.tickWithInterp;
         ctx.strokeRect(

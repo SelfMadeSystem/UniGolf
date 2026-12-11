@@ -41,7 +41,10 @@ describe('play scene checkpoints', () => {
   test('shooting and restarting restore edited, initialized object state', () => {
     const tee = new Tee({ active: true });
     const wall = new MovingWall({
-      poses: [new Vector2(10, 0), new Vector2(0, 0)],
+      poses: [
+        { vec: new Vector2(10, 0), instant: false, relative: true },
+        { vec: new Vector2(0, 0), instant: false, relative: true },
+      ],
     });
     const door = new Door({ poses: [new Vector2(0, 10)] });
     const ball = new Ball({ velocity: new Vector2(1, 0) });
@@ -52,7 +55,10 @@ describe('play scene checkpoints', () => {
     const edit = new EditScene(level);
     $scene.set(edit);
 
-    wall.set('poses', [new Vector2(30, 40), new Vector2(0, 0)]);
+    wall.set('poses', [
+      { vec: new Vector2(30, 40), instant: false, relative: true },
+      { vec: new Vector2(0, 0), instant: false, relative: true },
+    ]);
     wall.set('speed', 10);
     door.set('poses', [new Vector2(0, 50)]);
     ball.set('velocity', new Vector2(2, 3));
@@ -87,7 +93,10 @@ describe('play scene checkpoints', () => {
   test('captures the active tee of the new scene and preserves later checkpoints', () => {
     const tee = new Tee({ active: true });
     const wall = new MovingWall({
-      poses: [new Vector2(10, 0), new Vector2(0, 0)],
+      poses: [
+        { vec: new Vector2(10, 0), instant: false, relative: true },
+        { vec: new Vector2(0, 0), instant: false, relative: true },
+      ],
     });
     const level: LevelDefinition = {
       objects: [tee, wall, new Ball({}), new Ball({})],
@@ -109,7 +118,10 @@ describe('play scene checkpoints', () => {
 
   test('starts each play session with a fresh checkpoint stack', () => {
     const wall = new MovingWall({
-      poses: [new Vector2(10, 0), new Vector2(0, 0)],
+      poses: [
+        { vec: new Vector2(10, 0), instant: false, relative: true },
+        { vec: new Vector2(0, 0), instant: false, relative: true },
+      ],
     });
     const level: LevelDefinition = {
       objects: [wall, new Ball({}), new Ball({}), new Ball({})],

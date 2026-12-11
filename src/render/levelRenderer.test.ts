@@ -59,6 +59,7 @@ function frame(overrides: Partial<RenderInfo> = {}): RenderInfo {
     playing: false,
     activeTee: null,
     shadowPath: new Path2D(),
+    ctx: canvas().ctx,
     ...overrides,
   };
 }

@@ -131,10 +131,9 @@ export class ConveyorBelt extends PolyObject<typeof ConveyorBeltSchema> {
       ctx.save();
       ctx.clip(path);
 
-      // Apply animation offset by translating
-      const aabb = this.getAABB();
       ctx.fillStyle = pattern;
-      ctx.fillRect(-aabb.width, -aabb.height, aabb.width * 2, aabb.height * 2);
+      const aabb = this.getAABB();
+      ctx.fillRect(aabb.left, aabb.top, aabb.width, aabb.height);
 
       ctx.restore();
     });

@@ -4,16 +4,16 @@ import type { Vector2 } from '@/utils/vec';
 export const MAX_CANVAS_DIM = 4096;
 const MAX_CACHE_SIZE = 64;
 
-// Shared across all views so simultaneously previewed levels reuse canvases.
-const cache = new Map<string, ImageBitmap>();
+// Shared across all views so simultaneously previewed levels reuse patterns.
+const cache = new Map<string, CanvasPattern>();
 
 /**
- * Returns a cached bitmap of `size * scale'` pixels, where `scale'` is
- * `calculateScaleFactor(size, scale, MAX_CANVAS_DIM)`. On a miss, `draw` is
- * called once with a context and that effective scale to fill the canvas.
- * The key must uniquely describe the drawn content (excluding size/scale).
+ * Returns a cached repeating pattern. On a miss, `draw` fills a canvas using
+ * the effective drawing scale. The key must uniquely describe the content;
+ * size, scales, and translation are included in the cache key automatically.
  */
-export function getCacheBitmap(
+export function getCachePattern(
+  ctx: CanvasRenderingContext2D,
   key: string,
   draw: (
     ctx: OffscreenCanvasRenderingContext2D,
@@ -22,27 +22,42 @@ export function getCacheBitmap(
   ) => void,
   size: Vector2,
   scale: number,
-): ImageBitmap {
-  scale = calculateScaleFactor(size, scale, MAX_CANVAS_DIM);
-  const fullKey = `${key}:${size.s}:${scale}`;
+  translation?: Vector2,
+  drawScale = scale,
+): CanvasPattern {
+  const patternScale = calculateScaleFactor(size, scale, MAX_CANVAS_DIM);
+  drawScale = calculateScaleFactor(size, drawScale, MAX_CANVAS_DIM);
+  const fullKey = JSON.stringify([
+    key,
+    size.x,
+    size.y,
+    drawScale,
+    patternScale,
+    translation?.x ?? 0,
+    translation?.y ?? 0,
+  ]);
   const cached = cache.get(fullKey);
   if (cached) {
     cache.delete(fullKey);
     cache.set(fullKey, cached);
     return cached;
   }
-  size = size.mult(scale);
-  const canvas = new OffscreenCanvas(...size.a);
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Failed to create cache canvas context');
-  draw(ctx, scale, size);
-  const bitmap = canvas.transferToImageBitmap();
-  cache.set(fullKey, bitmap);
+  const canvasSize = size.mult(drawScale);
+  const canvas = new OffscreenCanvas(...canvasSize.a);
+  const cacheCtx = canvas.getContext('2d');
+  if (!cacheCtx) throw new Error('Failed to create cache canvas context');
+  draw(cacheCtx, drawScale, canvasSize);
+  const pattern = ctx.createPattern(canvas, 'repeat');
+  if (!pattern) throw new Error('Failed to create repeating pattern');
+  pattern.setTransform(
+    new DOMMatrix()
+      .translate(...(translation?.a ?? [0, 0]))
+      .scale(1 / patternScale),
+  );
+  cache.set(fullKey, pattern);
   while (cache.size > MAX_CACHE_SIZE) {
     const oldest = cache.keys().next().value!;
-    const old = cache.get(oldest)!;
-    old.close?.();
     cache.delete(oldest);
   }
-  return bitmap;
+  return pattern;
 }

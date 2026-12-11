@@ -2,13 +2,9 @@ import { LAYERS, defaultLevelConfig } from '../levelConfig';
 import { registerLevelObject } from '../levelObjectRegistry';
 import type { PathInfo } from './levelObject';
 import { PolyObject, PolyObjectSchema } from './polyObject';
-import { MAX_CANVAS_DIM, getCacheBitmap } from '@/render/canvasCache';
+import { getCachePattern } from '@/render/canvasCache';
 import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
 import { floorShapeSchema, numberSchema, rgbSchema } from '@/utils/data';
-import {
-  calculateScaleFactor,
-  createRepeatingPattern,
-} from '@/utils/drawUtils';
 import { path2d } from '@/utils/pathUtils';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
@@ -95,15 +91,6 @@ export class Floor extends PolyObject<typeof FloorSchema> {
       ctx.clip(path);
 
       const { floorShape, floorColor } = this.data;
-      const shapeCanvas = getCacheBitmap(
-        `floor:${floorShape.toString()}:${floorColor}`,
-        (cctx, scale) => {
-          cctx.fillStyle = floorColor;
-          cctx.fill(path2d(floorShape, scale));
-        },
-        this.floorShapeSize,
-        dprZoom,
-      );
 
       const getAxisRange = (
         pos: number,
@@ -145,11 +132,15 @@ export class Floor extends PolyObject<typeof FloorSchema> {
         stepY,
       );
 
-      const pattern = createRepeatingPattern(
+      const pattern = getCachePattern(
         ctx,
-        shapeCanvas,
-        dprZoom,
+        `floor:${floorShape.toString()}:${floorColor}`,
+        (cctx, scale) => {
+          cctx.fillStyle = floorColor;
+          cctx.fill(path2d(floorShape, scale));
+        },
         this.floorShapeSize,
+        dprZoom,
         this.pos.mod(this.floorShapeSize).sub(
           this.scale
             .map(v => (Math.abs(v) >= 1e10 ? 0 : Math.abs(v)))

@@ -4,10 +4,9 @@ import type { PathInfo } from './levelObject';
 import { PolyObject, PolyObjectSchema } from './polyObject';
 import type { RigidBody } from './rigidBody';
 import type { LevelRuntime } from '@/game/levelRuntime';
-import { getCacheBitmap } from '@/render/canvasCache';
+import { getCachePattern } from '@/render/canvasCache';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
 import { numberSchema, rgbSchema } from '@/utils/data';
-import { createRepeatingPattern } from '@/utils/drawUtils';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
 
@@ -37,28 +36,24 @@ export class BreakableWall extends PolyObject<typeof WallSchema> {
       outlineLayer: LAYERS.WALL_OUTLINE,
       fillLayer: LAYERS.WALL_FILL,
       outlineColor: this.data.wallOutlineColor,
-      fillColor: createRepeatingPattern(
+      fillColor: getCachePattern(
         info.ctx,
-        getCacheBitmap(
-          `breakableWall:${this.data.wallColor}`,
-          (ctx, scale, size) => {
-            const inset = scale;
-            const xy = new Vector2(size.x - inset * 2, size.y / 2 - inset * 2);
-            ctx.fillStyle = '#000';
-            ctx.fillRect(0, 0, size.x, size.y);
-            ctx.fillStyle = this.data.wallColor;
-            ctx.globalAlpha = 0.75;
-            ctx.fillRect(0, 0, size.x, size.y);
-            ctx.globalAlpha = 1;
-            ctx.fillRect(inset, inset, ...xy.a);
-            ctx.fillRect(size.x / 2 + inset, size.y / 2 + inset, ...xy.a);
-            ctx.fillRect(-size.x / 2 + inset, size.y / 2 + inset, ...xy.a);
-          },
-          CANVAS_SIZE,
-          info.dprZoom,
-        ),
-        info.dprZoom,
+        `breakableWall:${this.data.wallColor}`,
+        (ctx, scale, size) => {
+          const inset = scale;
+          const xy = new Vector2(size.x - inset * 2, size.y / 2 - inset * 2);
+          ctx.fillStyle = '#000';
+          ctx.fillRect(0, 0, size.x, size.y);
+          ctx.fillStyle = this.data.wallColor;
+          ctx.globalAlpha = 0.75;
+          ctx.fillRect(0, 0, size.x, size.y);
+          ctx.globalAlpha = 1;
+          ctx.fillRect(inset, inset, ...xy.a);
+          ctx.fillRect(size.x / 2 + inset, size.y / 2 + inset, ...xy.a);
+          ctx.fillRect(-size.x / 2 + inset, size.y / 2 + inset, ...xy.a);
+        },
         CANVAS_SIZE,
+        info.dprZoom,
         new Vector2(0, -wallHeight),
       ),
       height: wallHeight,

@@ -4,11 +4,10 @@ import type { PathInfo } from './levelObject';
 import { PolyObject, PolyObjectSchema } from './polyObject';
 import type { RigidBody } from './rigidBody';
 import type { LevelRuntime } from '@/game/levelRuntime';
-import { getCacheBitmap } from '@/render/canvasCache';
+import { getCachePattern } from '@/render/canvasCache';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
 import { blendColors } from '@/utils/colorUtils';
 import { numberSchema, rgbSchema } from '@/utils/data';
-import { createRepeatingPattern } from '@/utils/drawUtils';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
 
@@ -48,33 +47,30 @@ export class BouncyWall extends PolyObject<typeof BouncyWallSchema> {
       this.data.bouncyWallBoostColor,
       this.boostTime / BOOST_EFFECT_TIME,
     );
-    const fillPattern = createRepeatingPattern(
+    const fillPattern = getCachePattern(
       info.ctx,
-      getCacheBitmap(
-        'bouncyWall',
-        (ctx, _, size) => {
-          ctx.fillStyle = '#000';
-          ctx.globalAlpha = 0.25;
-          const c = 0.25 * 0.5;
-          ctx.beginPath();
-          ctx.moveTo(size.x / 2 - size.x * c, 0);
-          ctx.lineTo(size.x, size.y / 2 + size.y * c);
-          ctx.lineTo(size.x, size.y / 2 - size.y * c);
-          ctx.lineTo(size.x / 2 + size.x * c, 0);
-          ctx.closePath();
-          ctx.moveTo(0, size.y / 2 - size.y * c);
-          ctx.lineTo(0, size.y / 2 + size.y * c);
-          ctx.lineTo(size.x / 2 - size.x * c, size.y);
-          ctx.lineTo(size.x / 2 + size.x * c, size.y);
-          ctx.closePath();
-          ctx.fill();
-        },
-        CANVAS_SIZE,
-        info.dprZoom * 0.5,
-      ),
-      info.dprZoom,
+      'bouncyWall',
+      (ctx, _, size) => {
+        ctx.fillStyle = '#000';
+        ctx.globalAlpha = 0.25;
+        const c = 0.25 * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(size.x / 2 - size.x * c, 0);
+        ctx.lineTo(size.x, size.y / 2 + size.y * c);
+        ctx.lineTo(size.x, size.y / 2 - size.y * c);
+        ctx.lineTo(size.x / 2 + size.x * c, 0);
+        ctx.closePath();
+        ctx.moveTo(0, size.y / 2 - size.y * c);
+        ctx.lineTo(0, size.y / 2 + size.y * c);
+        ctx.lineTo(size.x / 2 - size.x * c, size.y);
+        ctx.lineTo(size.x / 2 + size.x * c, size.y);
+        ctx.closePath();
+        ctx.fill();
+      },
       CANVAS_SIZE,
+      info.dprZoom,
       new Vector2(0, -wallHeight),
+      info.dprZoom * 0.5,
     );
     return {
       heightLayer: LAYERS.WALL_HEIGHT,

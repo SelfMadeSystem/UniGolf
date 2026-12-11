@@ -13,7 +13,8 @@ import type z from 'zod';
 
 export const LevelObjectSchema = GameObjectSchema.extend({});
 
-type CanvasDrawType = string | CanvasGradient | CanvasPattern;
+type BaseCanvasDrawType = string | CanvasGradient | CanvasPattern;
+type CanvasDrawType = BaseCanvasDrawType | (() => BaseCanvasDrawType);
 type DrawFillStroke = [CanvasDrawType, CanvasDrawType, number];
 type SingleDrawType = CanvasDrawType | DrawFillStroke;
 type DrawType = CanvasDrawType | SingleDrawType[];
@@ -39,12 +40,16 @@ function draw(
   lineWidth: number,
 ) {
   for (const c of Array.isArray(color) ? color : [color]) {
-    const [fill, stroke, lw] = Array.isArray(c)
+    let [fill, stroke, lw] = Array.isArray(c)
       ? c
       : ([c, c, lineWidth] as const);
-    ctx.fillStyle = fill;
-    ctx.fill(path);
-    if (lw <= 0) continue;
+    if (typeof fill === 'function') fill = fill();
+    if (typeof stroke === 'function') stroke = stroke();
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill(path);
+    }
+    if (lw <= 0 || !stroke) continue;
     ctx.strokeStyle = stroke;
     ctx.lineWidth = lw;
     ctx.stroke(path);

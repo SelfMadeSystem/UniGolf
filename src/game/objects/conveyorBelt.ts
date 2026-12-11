@@ -9,8 +9,9 @@ import { Vector2 } from '@/utils/vec';
 import z from 'zod';
 
 export const ConveyorBeltSchema = PolyObjectSchema.extend({
-  conveyorColor: rgbSchema.default('#4a90e2'),
-  conveyorArrowColor: rgbSchema.default('#357ABD'),
+  conveyorColor: rgbSchema.default('#468ce2'),
+  conveyorArrowColor: rgbSchema.default('#68a8f0'),
+  conveyorGroovesColor: rgbSchema.default('#2f75c1'),
   conveyorDirection: NormalVec2Schema.default(new Vector2(1, 0)),
   conveyorSpeed: numberSchema.nonnegative().default(10),
   conveyorAccel: numberSchema.nonnegative().default(0.75).meta({ step: 0.01 }),
@@ -18,13 +19,19 @@ export const ConveyorBeltSchema = PolyObjectSchema.extend({
 
 const ARROW_UPSCALE = 10;
 const ARROW_SIZE = 25;
+const ARROW_WIDTH = 0.2;
+const ARROW_HEIGHT = 0.3;
+const GROOVES_WIDTH = 2;
 
 export class ConveyorBelt extends PolyObject<typeof ConveyorBeltSchema> {
   static override schema = ConveyorBeltSchema;
   static arrowPatterns: Map<string, CanvasPattern> = new Map();
 
-  static getArrowPattern(direction: Vector2, color: string): CanvasPattern {
-    const key = `${direction.toString()},${color}`;
+  static getArrowPattern(
+    arrowColor: string,
+    groovesColor: string,
+  ): CanvasPattern {
+    const key = `${arrowColor}:${groovesColor}`;
     if (this.arrowPatterns.has(key)) {
       return this.arrowPatterns.get(key)!;
     }
@@ -35,25 +42,38 @@ export class ConveyorBelt extends PolyObject<typeof ConveyorBeltSchema> {
     tempCanvas.width = size;
     tempCanvas.height = size;
     const ctx = tempCanvas.getContext('2d')!;
-    ctx.fillStyle = color;
+    ctx.fillStyle = arrowColor;
 
     // Draw an arrow pointing in the direction of the conveyor
     const center = new Vector2(size / 2);
-    const arrowAngle = direction.angle();
 
+    const arrowWidth = size * ARROW_WIDTH;
+    const arrowHeight = size * ARROW_HEIGHT;
     ctx.beginPath();
-    for (let i = 0; i < 3; i++) {
-      const angle = arrowAngle + (i * 2 * Math.PI) / 3;
-      const point = center.add(
-        new Vector2(Math.cos(angle), Math.sin(angle)).mult(size / 4),
-      );
-      if (i === 0) {
-        ctx.moveTo(point.x, point.y);
-      } else {
-        ctx.lineTo(point.x, point.y);
-      }
-    }
+    ctx.moveTo(center.x + arrowWidth, center.y);
+    ctx.lineTo(center.x, center.y - arrowHeight);
+    ctx.lineTo(center.x - arrowWidth, center.y - arrowHeight);
+    ctx.lineTo(center.x, center.y);
+    ctx.lineTo(center.x - arrowWidth, center.y + arrowHeight);
+    ctx.lineTo(center.x, center.y + arrowHeight);
+    ctx.closePath();
     ctx.fill();
+
+    ctx.strokeStyle = groovesColor;
+    ctx.lineWidth = ARROW_UPSCALE * GROOVES_WIDTH;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(size, 0);
+    ctx.moveTo(0, size);
+    ctx.lineTo(size, size);
+    const offset = (size * (ARROW_WIDTH / ARROW_HEIGHT)) / 4;
+    ctx.moveTo(-offset, 0);
+    ctx.lineTo(offset, size / 2);
+    ctx.lineTo(-offset, size);
+    ctx.moveTo(size - offset, 0);
+    ctx.lineTo(size + offset, size / 2);
+    ctx.lineTo(size - offset, size);
+    ctx.stroke();
 
     const pattern = ctx.createPattern(tempCanvas, 'repeat')!;
     return pattern;
@@ -82,13 +102,29 @@ export class ConveyorBelt extends PolyObject<typeof ConveyorBeltSchema> {
     yield* this.polyRender(info);
     const { tickWithInterp } = info;
 
-    // Draw animated directional arrows using pattern
     yield pass(LAYERS.FLOOR_OBJECTS_3, ctx => {
+      const path = this.getPath();
+      ctx.strokeStyle = this.data.conveyorGroovesColor;
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = GROOVES_WIDTH;
+      ctx.stroke(path);
+    });
+    // Draw animated directional arrows using pattern
+    yield pass(LAYERS.FLOOR_OBJECTS_2, ctx => {
       const path = this.getPath();
       const direction = this.data.conveyorDirection.normalize();
       const pattern = ConveyorBelt.getArrowPattern(
-        direction,
         this.data.conveyorArrowColor,
+        this.data.conveyorGroovesColor,
+      );
+
+      const offset = tickWithInterp * this.data.conveyorSpeed * ARROW_UPSCALE;
+
+      pattern.setTransform(
+        new DOMMatrix()
+          .scale(1 / ARROW_UPSCALE)
+          .rotate((direction.angle() * 180) / Math.PI)
+          .translate(offset, 0),
       );
 
       ctx.save();
@@ -96,15 +132,7 @@ export class ConveyorBelt extends PolyObject<typeof ConveyorBeltSchema> {
 
       // Apply animation offset by translating
       const arrowPatternSize = ARROW_SIZE * ARROW_UPSCALE;
-      const offset = tickWithInterp * this.data.conveyorSpeed * ARROW_UPSCALE;
-      ctx.scale(1 / ARROW_UPSCALE, 1 / ARROW_UPSCALE);
-      const aabb = this.getAABB().scale(ARROW_UPSCALE).expand(arrowPatternSize); // Expand AABB to ensure arrows cover the entire area
-      ctx.translate(
-        ...direction
-          .mult(offset)
-          .mod([arrowPatternSize, arrowPatternSize])
-          .add(aabb.center.round(arrowPatternSize)).a,
-      );
+      const aabb = this.getAABB().expand(arrowPatternSize); // Expand AABB to ensure arrows cover the entire area
       ctx.fillStyle = pattern;
       ctx.fillRect(-aabb.width, -aabb.height, aabb.width * 2, aabb.height * 2);
 

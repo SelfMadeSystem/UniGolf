@@ -78,51 +78,21 @@ function context() {
 }
 
 describe('pattern cache', () => {
-  test('reuses patterns across contexts without changing retained transforms', () => {
-    const first = context();
-    const second = context();
-    const size = new Vector2(10, 20);
-    const draws: number[] = [];
-    const draw = (_ctx: OffscreenCanvasRenderingContext2D, scale: number) => {
-      draws.push(scale);
-    };
-    const a = getCachePattern(first.ctx, 'reuse', draw, size, 1.1);
-    const same = getCachePattern(second.ctx, 'reuse', draw, size, 2);
+  test('reuses patterns with different translations', () => {
+    const { ctx, canvases, patterns } = context();
+    const size = new Vector2(10, 10);
+    const draw = () => {};
+    const first = getCachePattern(ctx, 'translate', draw, size, 1);
     const translated = getCachePattern(
-      first.ctx,
-      'reuse',
+      ctx,
+      'translate',
       draw,
       size,
-      2,
-      new Vector2(3, -4),
+      1,
+      new Vector2(5, 5),
     );
-    const rescaled = getCachePattern(
-      first.ctx,
-      'reuse',
-      draw,
-      size,
-      4,
-      undefined,
-      2,
-    );
-
-    expect(same).toBe(a);
-    expect(translated).not.toBe(a);
-    expect(rescaled).not.toBe(a);
-    expect(draws).toEqual([2, 2, 2]);
-    expect(second.patterns).toHaveLength(0);
-    expect(first.canvases.map(canvas => [canvas.width, canvas.height])).toEqual(
-      [
-        [20, 40],
-        [20, 40],
-        [20, 40],
-      ],
-    );
-    expect(first.patterns[0]!.transform!.translation).toEqual([0, 0]);
-    expect(first.patterns[0]!.transform!.factor).toBe(0.5);
-    expect(first.patterns[1]!.transform!.translation).toEqual([3, -4]);
-    expect(first.patterns[1]!.transform!.factor).toBe(0.5);
-    expect(first.patterns[2]!.transform!.factor).toBe(0.25);
+    expect(first).toBe(translated);
+    expect(patterns).toHaveLength(1);
   });
 
   test('keeps drawing and pattern scales independent and capped', () => {

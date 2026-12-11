@@ -27,19 +27,16 @@ export function getCachePattern(
 ): CanvasPattern {
   const patternScale = calculateScaleFactor(size, scale, MAX_CANVAS_DIM);
   drawScale = calculateScaleFactor(size, drawScale, MAX_CANVAS_DIM);
-  const fullKey = JSON.stringify([
-    key,
-    size.x,
-    size.y,
-    drawScale,
-    patternScale,
-    translation?.x ?? 0,
-    translation?.y ?? 0,
-  ]);
+  const fullKey = JSON.stringify([key, size.x, size.y, drawScale]);
   const cached = cache.get(fullKey);
   if (cached) {
     cache.delete(fullKey);
     cache.set(fullKey, cached);
+    cached.setTransform(
+      new DOMMatrix()
+        .translate(...(translation?.a ?? [0, 0]))
+        .scale(1 / patternScale),
+    );
     return cached;
   }
   const canvasSize = size.mult(drawScale);

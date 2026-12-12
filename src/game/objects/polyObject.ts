@@ -1,16 +1,20 @@
+import { getLevelObjectId } from '../levelObjectRegistry';
 import { LevelObject, LevelObjectSchema, type PathInfo } from './levelObject';
 import type { RigidBody } from './rigidBody';
 import type { LevelRuntime } from '@/game/levelRuntime';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
+import { type RenderState, resolveStyle } from '@/render/style';
+import '@/render/styles/builtin';
 import { AABB } from '@/utils/aabb';
 import {
   Vec2Schema,
   numberSchema,
   polyShapeSchema,
   rotationSchema,
+  stringSchema,
 } from '@/utils/data';
 import { Segment } from '@/utils/line';
-import { path2d } from '@/utils/pathUtils';
+import { generatePathsFromPolys, path2d } from '@/utils/pathUtils';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
 
@@ -28,6 +32,9 @@ export const PolyObjectSchema = LevelObjectSchema.extend({
   rotation: rotationSchema.default(0),
   bounciness: numberSchema.nonnegative().default(1).meta({ step: 0.1 }),
   z: numberSchema.default(0),
+  /** Style id; unknown ids fall back to the default style. */
+  style: stringSchema.default('default'),
+  styleParams: z.record(z.string(), z.unknown()).default({}),
 });
 
 const CCW_ROT_TABLE = {
@@ -169,15 +176,31 @@ export abstract class PolyObject<
 
   abstract getPathInfo(info: RenderInfo): PathInfo;
 
+  /** Values styles may react to. Override to expose object state. */
+  getRenderState(): RenderState {
+    return {};
+  }
+
   *polyRender(info: RenderInfo): Iterable<RenderPass> {
     const polys = this.getRenderPolygons();
-    const pathInfo = this.getPathInfo(info);
-    yield* PolyObject.renderPoints({
+    const base = this.getPathInfo(info);
+    const objectType = getLevelObjectId(
+      this.constructor as typeof LevelObject<any>,
+    )!;
+    yield* resolveStyle(objectType, this.data.style).render({
       info,
       polys,
       z: this.data.z,
-      ...pathInfo,
       debug: this.data.debug,
+      state: this.getRenderState(),
+      params: this.data.styleParams,
+      base,
+      paths: generatePathsFromPolys(
+        polys,
+        base.outlineOutset ?? 0,
+        base.height ?? 0,
+        base.waterWallHeight ?? 0,
+      ),
     });
   }
 

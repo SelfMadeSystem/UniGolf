@@ -1,17 +1,24 @@
+import { LAYERS } from '../levelConfig';
 import { getLevelObjectId } from '../levelObjectRegistry';
 import { LevelObject, LevelObjectSchema, type PathInfo } from './levelObject';
 import type { RigidBody } from './rigidBody';
 import type { LevelRuntime } from '@/game/levelRuntime';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
-import { type RenderState, resolveStyle } from '@/render/style';
+import {
+  type RenderState,
+  parseStyleParams,
+  resolveStyle,
+  styleSchema,
+} from '@/render/style';
 import '@/render/styles/builtin';
+import '@/render/styles/pipeStyle';
+import '@/render/styles/wallStyle';
 import { AABB } from '@/utils/aabb';
 import {
   Vec2Schema,
   numberSchema,
   polyShapeSchema,
   rotationSchema,
-  stringSchema,
 } from '@/utils/data';
 import { Segment } from '@/utils/line';
 import { generatePathsFromPolys, path2d } from '@/utils/pathUtils';
@@ -32,9 +39,8 @@ export const PolyObjectSchema = LevelObjectSchema.extend({
   rotation: rotationSchema.default(0),
   bounciness: numberSchema.nonnegative().default(1).meta({ step: 0.1 }),
   z: numberSchema.default(0),
-  /** Style id; unknown ids fall back to the default style. */
-  style: stringSchema.default('default'),
-  styleParams: z.record(z.string(), z.unknown()).default({}),
+  /** Unknown style ids fall back to the default style. */
+  style: styleSchema.default({ id: 'default', params: {} }),
 });
 
 const CCW_ROT_TABLE = {
@@ -174,11 +180,25 @@ export abstract class PolyObject<
     return windingNumber !== 0;
   }
 
-  abstract getPathInfo(info: RenderInfo): PathInfo;
+  /**
+   * Baseline look handed to styles. Styles that define their own appearance
+   * ignore it, so only objects relying on the generic styles need to override.
+   */
+  getPathInfo(info: RenderInfo): PathInfo {
+    return {
+      fillLayer: LAYERS.FLOOR_OBJECTS_1,
+      fillColor: '#00000000',
+    };
+  }
 
   /** Values styles may react to. Override to expose object state. */
   getRenderState(): RenderState {
     return {};
+  }
+
+  /** Where the object is drawn this frame. */
+  getRenderOrigin(): Vector2 {
+    return this.pos;
   }
 
   *polyRender(info: RenderInfo): Iterable<RenderPass> {
@@ -187,13 +207,16 @@ export abstract class PolyObject<
     const objectType = getLevelObjectId(
       this.constructor as typeof LevelObject<any>,
     )!;
-    yield* resolveStyle(objectType, this.data.style).render({
+    const style = resolveStyle(objectType, this.data.style.id);
+    yield* style.render({
       info,
       polys,
+      origin: this.getRenderOrigin(),
+      scale: this.scale,
       z: this.data.z,
       debug: this.data.debug,
       state: this.getRenderState(),
-      params: this.data.styleParams,
+      params: parseStyleParams(style, this.data.style.params),
       base,
       paths: generatePathsFromPolys(
         polys,

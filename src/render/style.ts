@@ -2,6 +2,7 @@ import type { RenderInfo, RenderPass } from './drawable';
 import type { PathInfo } from '@/game/objects/levelObject';
 import type { generatePathsFromPolys } from '@/utils/pathUtils';
 import type { Vector2 } from '@/utils/vec';
+import z from 'zod';
 
 /**
  * Object-specific values a style may react to (highlights, scrolling arrows,
@@ -19,14 +20,23 @@ export type RenderState = {
   open?: number;
 };
 
+export const styleSchema = z.object({
+  id: z.string().default('default'),
+  params: z.record(z.string(), z.unknown()).default({}),
+});
+export type StyleData = z.infer<typeof styleSchema>;
+
 export type StyleContext = {
   info: RenderInfo;
   polys: Vector2[][];
+  /** Where the object is drawn this frame (differs from its position while interpolating). */
+  origin: Vector2;
+  scale: Vector2;
   z: number;
   debug: boolean;
   state: RenderState;
-  /** Style-specific parameters, as given by the object. */
-  params: Record<string, unknown>;
+  /** Parsed with the style's `params` schema, so defaults are filled in. */
+  params: any;
   /** The object's own baseline look; styles may use, tweak or ignore it. */
   base: PathInfo;
   /** Paths generated from `polys` using `base`. */
@@ -34,6 +44,8 @@ export type StyleContext = {
 };
 
 export type PolyStyle = {
+  /** Editable parameters; fields should have defaults. */
+  params?: z.ZodObject;
   render(ctx: StyleContext): Iterable<RenderPass>;
 };
 
@@ -50,9 +62,8 @@ export function registerStyle(
   styleId: string,
   style: PolyStyle,
 ): void {
-  const k = key(objectType, styleId);
-  if (styles.has(k)) throw new Error(`Duplicate style: ${k}`);
-  styles.set(k, style);
+  // Overwrites rather than throws so hot reloading can re-run registrations.
+  styles.set(key(objectType, styleId), style);
 }
 
 export function getStyleIds(objectType: string): string[] {
@@ -80,4 +91,22 @@ export function resolveStyle(
     styles.get(key(ANY_OBJECT, DEFAULT_STYLE_ID));
   if (!style) throw new Error('Default style is not registered');
   return style;
+}
+
+// Keyed by params object, then style: zod may hand out one shared default `{}`.
+const parsedParams = new WeakMap<object, Map<PolyStyle, unknown>>();
+
+/** Parses (and caches) a style's parameters. */
+export function parseStyleParams(
+  style: PolyStyle,
+  params: Record<string, unknown>,
+): unknown {
+  if (!style.params) return params;
+  let perStyle = parsedParams.get(params);
+  if (!perStyle) parsedParams.set(params, (perStyle = new Map()));
+  if (perStyle.has(style)) return perStyle.get(style);
+  const result = style.params.safeParse(params);
+  const parsed = result.success ? result.data : style.params.parse({});
+  perStyle.set(style, parsed);
+  return parsed;
 }

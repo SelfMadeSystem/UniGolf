@@ -6,6 +6,7 @@ import type { RigidBody } from './rigidBody';
 import type { Triggerable } from './triggerable';
 import type { LevelRuntime } from '@/game/levelRuntime';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
+import type { RenderState } from '@/render/style';
 import {
   Vec2Schema,
   booleanSchema,
@@ -29,8 +30,6 @@ export const DoorSchema = KinematicSchema.extend({
   oneWay: booleanSchema.default(false),
   hitTrigger: booleanSchema.default(true),
   speed: numberSchema.default(5),
-  wallColor: rgbSchema.default('#815b38'),
-  wallOutlineColor: rgbSchema.default('#694829'),
 });
 
 export class Door
@@ -82,6 +81,15 @@ export class Door
     } else this.setVelocityTowards(this.moveTo, this.speed);
   }
 
+  override getRenderState(): RenderState {
+    const state = super.getRenderState();
+    if (state.direction) return state;
+    const toTarget = this.moveTo.sub(this.pos.sub(this.data.position));
+    return toTarget.lenSq() > 0
+      ? { ...state, direction: toTarget.normalize() }
+      : state;
+  }
+
   override onCollision(rigidBody: RigidBody<any>, runtime: LevelRuntime): void {
     if (!this.data.hitTrigger) return;
     this.trigger(runtime);
@@ -89,20 +97,6 @@ export class Door
 
   override render(info: RenderInfo): Iterable<RenderPass> {
     return this.polyRender(info);
-  }
-
-  override getPathInfo(info: RenderInfo): PathInfo {
-    const { wallHeight, outlineWidth, waterWallHeight } = info.config;
-    return {
-      heightLayer: LAYERS.WALL_HEIGHT,
-      outlineLayer: LAYERS.WALL_OUTLINE,
-      fillLayer: LAYERS.WALL_FILL,
-      outlineColor: this.data.wallOutlineColor,
-      fillColor: this.data.wallColor,
-      height: wallHeight,
-      lineWidth: outlineWidth * 2,
-      waterWallHeight: waterWallHeight - outlineWidth,
-    };
   }
 
   override getState(runtime: LevelRuntime): Record<string, unknown> {

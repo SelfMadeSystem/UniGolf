@@ -23,8 +23,6 @@ export const MovingWallSchema = KinematicSchema.extend({
     .min(1)
     .default([{ vec: new Vector2(0, 0), relative: true, instant: false }]),
   speed: numberSchema.default(5),
-  wallColor: rgbSchema.default('#388164'),
-  wallOutlineColor: rgbSchema.default('#29694f'),
 });
 
 export class MovingWall extends KinematicObject<typeof MovingWallSchema> {
@@ -89,20 +87,6 @@ export class MovingWall extends KinematicObject<typeof MovingWallSchema> {
 
   override render(info: RenderInfo): Iterable<RenderPass> {
     return this.polyRender(info);
-  }
-
-  override getPathInfo(info: RenderInfo): PathInfo {
-    const { wallHeight, outlineWidth, waterWallHeight } = info.config;
-    return {
-      heightLayer: LAYERS.WALL_HEIGHT,
-      outlineLayer: LAYERS.WALL_OUTLINE,
-      fillLayer: LAYERS.WALL_FILL,
-      outlineColor: this.data.wallOutlineColor,
-      fillColor: this.data.wallColor,
-      height: wallHeight,
-      lineWidth: outlineWidth * 2,
-      waterWallHeight: waterWallHeight - outlineWidth,
-    };
   }
 
   override getState(runtime: LevelRuntime): Record<string, unknown> {

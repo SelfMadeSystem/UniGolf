@@ -5,14 +5,15 @@ import { expect, test } from 'bun:test';
 const marker = { render: () => [] };
 
 test('type-specific style wins over generic one, unknown ids fall back', () => {
-  const generic = resolveStyle('wall', 'industrial');
-  registerStyle('wall', 'industrial', marker);
-  expect(resolveStyle('wall', 'industrial')).toBe(marker);
-  expect(resolveStyle('boost', 'industrial')).toBe(generic);
-  expect(resolveStyle('wall', 'does-not-exist')).toBe(
+  const generic = resolveStyle('boost', 'shiny');
+  registerStyle(ANY_OBJECT, 'shiny', generic);
+  registerStyle('wall', 'shiny', marker);
+  expect(resolveStyle('wall', 'shiny')).toBe(marker);
+  expect(resolveStyle('boost', 'shiny')).toBe(generic);
+  expect(resolveStyle('boost', 'does-not-exist')).toBe(
     resolveStyle(ANY_OBJECT, 'default'),
   );
-  expect(resolveStyle('wall', undefined)).toBe(
+  expect(resolveStyle('boost', undefined)).toBe(
     resolveStyle(ANY_OBJECT, 'default'),
   );
 });

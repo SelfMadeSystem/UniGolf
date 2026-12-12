@@ -8,11 +8,15 @@ import {
 import { SelectObjectMode } from '@/game/editor/modes/selectObjectMode';
 import { Vec2PosMode } from '@/game/editor/modes/vec2PosMode';
 import { LAYERS } from '@/game/levelConfig';
-import { getLevelObjectClass } from '@/game/levelObjectRegistry';
+import {
+  getLevelObjectClass,
+  getLevelObjectId,
+} from '@/game/levelObjectRegistry';
 import type { Floor } from '@/game/objects/floor';
 import type { LevelObject } from '@/game/objects/levelObject';
 import { PolyObject } from '@/game/objects/polyObject';
 import { pass } from '@/render/drawable';
+import { getStyleIds, resolveStyle, styleSchema } from '@/render/style';
 import { isCurrentScene, useEditScene } from '@/ui/sceneContext';
 import {
   InstantRelAbsVec2Schema,
@@ -584,6 +588,55 @@ function StringField({
   );
 }
 
+function StyleField({
+  value,
+  onChange,
+  object,
+}: FieldComponentProps<typeof styleSchema>) {
+  const objectType = getLevelObjectId(
+    (object as LevelObject).constructor as typeof LevelObject<any>,
+  )!;
+  const style = resolveStyle(objectType, value.id);
+  const paramsSchema = style.params;
+  const params = paramsSchema?.safeParse(value.params).data ?? value.params;
+
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <select
+        className="rounded bg-gray-800 px-2 text-white"
+        value={value.id}
+        onChange={e => onChange({ id: e.target.value, params: {} })}
+      >
+        {getStyleIds(objectType).map(id => (
+          <option key={id} value={id}>
+            {id}
+          </option>
+        ))}
+      </select>
+      {Object.entries(paramsSchema?.shape ?? {}).map(([key, fieldSchema]) => {
+        const Comp = getSchemaComponent(fieldSchema as z.ZodType);
+        if (!Comp) return null;
+        return (
+          <div key={key} className="flex items-center gap-2 text-gray-300">
+            {key}
+            <Comp
+              value={(params as Record<string, unknown>)[key]}
+              schema={fieldSchema as z.ZodType}
+              object={object}
+              onChange={v =>
+                onChange({
+                  id: value.id,
+                  params: { ...value.params, [key]: v },
+                })
+              }
+            />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function ObjectIdField({
   value,
   onChange,
@@ -809,6 +862,7 @@ registerSchemaComponent(numberSchema, NumberField);
 registerSchemaComponent(booleanSchema, BooleanField);
 registerSchemaComponent(stringSchema, StringField);
 registerSchemaComponent(objectIdSchema, ObjectIdField);
+registerSchemaComponent(styleSchema, StyleField);
 registerZodTypeComponent('string', StringField);
 registerZodTypeComponent('boolean', BooleanField);
 registerZodTypeComponent('number', NumberField);

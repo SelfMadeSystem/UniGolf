@@ -16,7 +16,12 @@ import type { Floor } from '@/game/objects/floor';
 import type { LevelObject } from '@/game/objects/levelObject';
 import { PolyObject } from '@/game/objects/polyObject';
 import { pass } from '@/render/drawable';
-import { getStyleIds, resolveStyle, styleSchema } from '@/render/style';
+import {
+  getStyleIds,
+  resolveStyle,
+  styleSchema,
+  updateStyleParam,
+} from '@/render/style';
 import { isCurrentScene, useEditScene } from '@/ui/sceneContext';
 import {
   InstantRelAbsVec2Schema,
@@ -538,6 +543,7 @@ function NumberField({
   onChange,
   meta = schema.meta?.(),
 }: FieldComponentProps<typeof numberSchema>) {
+  const [draft, setDraft] = useState<string | null>(null);
   let min = -Infinity;
   let max = Infinity;
 
@@ -550,13 +556,24 @@ function NumberField({
 
   return (
     <input
-      className="w-24 rounded bg-gray-800 px-2 text-white"
+      className="w-24 rounded bg-gray-800 px-2 text-white aria-invalid:ring-1 aria-invalid:ring-red-500"
       type="number"
-      value={value}
+      value={draft ?? value}
+      aria-invalid={
+        draft !== null &&
+        (draft === '' || !schema.safeParse(Number(draft)).success)
+      }
       min={min}
       max={max}
       step={step}
-      onChange={e => onChange(Number(e.target.value))}
+      onBlur={() => setDraft(null)}
+      onChange={e => {
+        const next = e.target.value;
+        setDraft(next);
+        if (next === '') return;
+        const result = schema.safeParse(Number(next));
+        if (result.success) onChange(result.data);
+      }}
     />
   );
 }
@@ -598,14 +615,20 @@ function StyleField({
   )!;
   const style = resolveStyle(objectType, value.id);
   const paramsSchema = style.params;
-  const params = paramsSchema?.safeParse(value.params).data ?? value.params;
+  const params = paramsSchema.parse(value.params);
 
   return (
     <div className="flex flex-col items-end gap-1">
       <select
         className="rounded bg-gray-800 px-2 text-white"
         value={value.id}
-        onChange={e => onChange({ id: e.target.value, params: {} })}
+        onChange={e => {
+          const id = e.target.value;
+          onChange({
+            id,
+            params: resolveStyle(objectType, id).params.parse({}),
+          });
+        }}
       >
         {getStyleIds(objectType).map(id => (
           <option key={id} value={id}>
@@ -613,7 +636,7 @@ function StyleField({
           </option>
         ))}
       </select>
-      {Object.entries(paramsSchema?.shape ?? {}).map(([key, fieldSchema]) => {
+      {Object.entries(paramsSchema.shape).map(([key, fieldSchema]) => {
         const Comp = getSchemaComponent(fieldSchema as z.ZodType);
         if (!Comp) return null;
         return (
@@ -623,12 +646,17 @@ function StyleField({
               value={(params as Record<string, unknown>)[key]}
               schema={fieldSchema as z.ZodType}
               object={object}
-              onChange={v =>
-                onChange({
-                  id: value.id,
-                  params: { ...value.params, [key]: v },
-                })
-              }
+              onChange={v => {
+                const result = updateStyleParam(objectType, value, key, v);
+                if (!result.success) {
+                  console.error(
+                    `Invalid style parameter "${key}"`,
+                    result.error,
+                  );
+                  return;
+                }
+                onChange({ id: value.id, params: result.data });
+              }}
             />
           </div>
         );

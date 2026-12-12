@@ -1,58 +1,65 @@
 import { LAYERS } from '@/game/levelConfig';
-import { LevelObject } from '@/game/objects/levelObject';
 import { type RenderPass, pass } from '@/render/drawable';
 import {
   ANY_OBJECT,
   DEFAULT_STYLE_ID,
-  type StyleContext,
+  type StyleGeometry,
+  defineStyle,
   registerStyle,
 } from '@/render/style';
+import { generatePathsFromPolys } from '@/utils/pathUtils';
+import z from 'zod';
 
-// Exactly what objects rendered before styles existed.
-registerStyle(ANY_OBJECT, DEFAULT_STYLE_ID, {
-  *render({ info, polys, z, debug, base }) {
-    yield* LevelObject.renderPoints({ info, polys, z, debug, ...base });
-  },
-});
+registerStyle(
+  ANY_OBJECT,
+  DEFAULT_STYLE_ID,
+  defineStyle({
+    params: z.object({}),
+    render: ctx => ctx.renderDefault(),
+  }),
+);
 
-/** Inner highlight along the top face edge; brightens with `state.active`. */
 export function* highlightPass(
-  { info, base, paths, state, z }: StyleContext,
+  { info, polys, state, z }: StyleGeometry,
   color: string,
 ): Iterable<RenderPass> {
+  const { fillPath } = generatePathsFromPolys(
+    polys,
+    0,
+    info.config.wallHeight,
+    0,
+  );
   yield pass(
-    base.fillLayer ?? LAYERS.WALL_FILL,
+    LAYERS.WALL_FILL,
     c => {
       c.save();
-      // c.clip(paths.fillPath);
+      c.clip(fillPath);
       c.lineJoin = 'round';
       c.strokeStyle = color;
       c.globalAlpha = 0.18 + 0.4 * (state.active ?? 0);
       c.lineWidth = info.config.outlineWidth * 2;
-      c.stroke(paths.fillPath);
+      c.stroke(fillPath);
       c.restore();
     },
     z,
   );
 }
 
-/** Chevron at the object's centre pointing along `state.direction`. */
 export function* directionPass({
   origin,
   scale,
   state,
   info,
   z,
-}: StyleContext): Iterable<RenderPass> {
+}: StyleGeometry): Iterable<RenderPass> {
   const { direction } = state;
   if (!direction) return;
   const size = Math.min(Math.abs(scale.x), Math.abs(scale.y)) * 0.25;
-  const height = info.config.wallHeight;
   yield pass(
     LAYERS.WALL_FILL,
     c => {
       c.save();
-      c.translate(origin.x, origin.y - height);
+      c.translate(origin.x, origin.y - info.config.wallHeight);
       c.rotate(direction.angle());
       c.strokeStyle = '#ffffff';
       c.globalAlpha = 0.5;

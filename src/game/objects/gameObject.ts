@@ -92,7 +92,12 @@ export abstract class GameObject<
     this.anyListeners.forEach(listener => listener(key, value));
   }
 
+  protected prepareSet(key: string, value: unknown): unknown {
+    return value;
+  }
+
   set<K extends SchemaKeys>(key: K, value: z.infer<SchemaType>[K]): void {
+    value = this.prepareSet(key, value) as z.infer<SchemaType>[K];
     this.data[key] = value;
     if (key === 'position') {
       this.pos = value as unknown as Vector2;

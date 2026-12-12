@@ -1,12 +1,8 @@
 import { LAYERS } from '@/game/levelConfig';
 import { type RenderPass, pass } from '@/render/drawable';
-import {
-  type PolyStyle,
-  type StyleContext,
-  registerStyle,
-} from '@/render/style';
+import { type StyleGeometry, defineStyle, registerStyle } from '@/render/style';
 import { highlightPass } from '@/render/styles/builtin';
-import { createWallStyle } from '@/render/styles/wallStyle';
+import { renderWall, wallParamsSchema } from '@/render/styles/wallStyle';
 import { rgbSchema } from '@/utils/data';
 import type { Vector2 } from '@/utils/vec';
 import z from 'zod';
@@ -17,10 +13,14 @@ type PipeParams = {
   seamSpacing: number;
   seamLength: number;
   rivets: boolean;
-  [key: string]: unknown;
 };
 
 const RIVET_INSET = 5;
+const MAX_SEAMS_PER_EDGE = 1024;
+
+export function seamCount(length: number, spacing: number): number {
+  return Math.min(Math.floor(length / spacing), MAX_SEAMS_PER_EDGE);
+}
 
 function signedArea(poly: Vector2[]): number {
   let area = 0;
@@ -34,7 +34,7 @@ function signedArea(poly: Vector2[]): number {
 
 /** Seams across each long edge and rivets inside each convex corner. */
 function* pipeDetails(
-  { info, polys, z }: StyleContext,
+  { info, polys, z }: StyleGeometry,
   p: PipeParams,
 ): Iterable<RenderPass> {
   const height = info.config.wallHeight;
@@ -60,11 +60,12 @@ function* pipeDetails(
           const nextEdge = next.sub(curr);
           const nextLen = nextEdge.length();
           const prevLen = prevEdge.length();
+          if (nextLen === 0 || prevLen === 0) continue;
           const dir = nextEdge.mult(1 / nextLen);
           // Inward normal for either winding.
           const inward = dir.cw90().mult(-sign);
           if (p.seamSpacing > 0 && nextLen >= inset * 2) {
-            const count = Math.floor(nextLen / p.seamSpacing);
+            const count = seamCount(nextLen, p.seamSpacing);
             ctx.beginPath();
             for (let k = 1; k < count + 1; k++) {
               const at = curr.add(dir.mult((nextLen * k) / (count + 1)));
@@ -98,10 +99,9 @@ function* pipeDetails(
   );
 }
 
-function createPipeStyle(color: string, outlineColor: string): PolyStyle {
-  const wall = createWallStyle(color, outlineColor);
-  return {
-    params: wall.params!.extend({
+function createPipeStyle(color: string, outlineColor: string) {
+  return defineStyle({
+    params: wallParamsSchema(color, outlineColor).extend({
       highlight: rgbSchema.default('#ffffff'),
       seamColor: rgbSchema.default(outlineColor),
       rivetColor: rgbSchema.default('#1d5440'),
@@ -110,11 +110,11 @@ function createPipeStyle(color: string, outlineColor: string): PolyStyle {
       rivets: z.boolean().default(true),
     }),
     *render(ctx) {
-      yield* wall.render(ctx);
+      yield* renderWall(ctx, ctx.params);
       yield* highlightPass(ctx, ctx.params.highlight);
-      yield* pipeDetails(ctx, ctx.params as PipeParams);
+      yield* pipeDetails(ctx, ctx.params);
     },
-  };
+  });
 }
 
 for (const type of ['wall', 'movingWall'] as const) {

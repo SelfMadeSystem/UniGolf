@@ -49,6 +49,21 @@ requests are cancelled on state restoration or scene disposal. The application
 keeps the active scene store for scene switching and supplies scenes to their
 UI through React context.
 
+## Polygon styles
+
+Polygon objects select a style ID and parameters in the editor. Wall, moving
+wall and door styles are defined in `src/render/styles/`; `defineStyle` infers
+the renderer's parameter type from its Zod schema. Style parameters must have
+defaults, since selecting a style resets them. Invalid stored parameters and
+unknown style IDs are reported in the console and replaced with defaults.
+
+Style parameters are validated at the object and editor boundaries; the
+serialized style's parameter record is dynamically typed because its schema
+depends on the selected object type and style ID. Render state provides
+optional capabilities such as activation and direction. Floor and water still
+use their existing batched renderers, and several other objects retain their
+own rendering logic.
+
 ## License
 
 This project is licensed under the GPL-3.0 License. See the [LICENSE](LICENSE) file for details.

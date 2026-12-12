@@ -6,7 +6,7 @@ import type { LevelRuntime } from '@/game/levelRuntime';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
 import {
   type RenderState,
-  parseStyleParams,
+  normalizeStyle,
   resolveStyle,
   styleSchema,
 } from '@/render/style';
@@ -21,7 +21,7 @@ import {
   rotationSchema,
 } from '@/utils/data';
 import { Segment } from '@/utils/line';
-import { generatePathsFromPolys, path2d } from '@/utils/pathUtils';
+import { path2d } from '@/utils/pathUtils';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
 
@@ -92,10 +92,23 @@ export abstract class PolyObject<
 
   constructor(options: z.input<SchemaType>) {
     super(options);
+    this.data.style = normalizeStyle(this.styleObjectType(), this.data.style);
     //@ts-expect-error abstract classes don't work well with generic schemas
     this.on('scale', () => {
       this.emitAabbChange();
     });
+  }
+
+  private styleObjectType(): string {
+    const type = getLevelObjectId(this.constructor as typeof LevelObject<any>);
+    if (!type) throw new Error('Cannot style an unregistered level object');
+    return type;
+  }
+
+  protected override prepareSet(key: string, value: unknown): unknown {
+    return key === 'style'
+      ? normalizeStyle(this.styleObjectType(), styleSchema.parse(value))
+      : super.prepareSet(key, value);
   }
 
   get isSolid(): boolean {
@@ -203,28 +216,27 @@ export abstract class PolyObject<
 
   *polyRender(info: RenderInfo): Iterable<RenderPass> {
     const polys = this.getRenderPolygons();
-    const base = this.getPathInfo(info);
-    const objectType = getLevelObjectId(
-      this.constructor as typeof LevelObject<any>,
-    )!;
-    const style = resolveStyle(objectType, this.data.style.id);
-    yield* style.render({
-      info,
-      polys,
-      origin: this.getRenderOrigin(),
-      scale: this.scale,
-      z: this.data.z,
-      debug: this.data.debug,
-      state: this.getRenderState(),
-      params: parseStyleParams(style, this.data.style.params),
-      base,
-      paths: generatePathsFromPolys(
+    const style = resolveStyle(this.styleObjectType(), this.data.style.id);
+    yield* style.render(
+      {
+        info,
         polys,
-        base.outlineOutset ?? 0,
-        base.height ?? 0,
-        base.waterWallHeight ?? 0,
-      ),
-    });
+        origin: this.getRenderOrigin(),
+        scale: this.scale,
+        z: this.data.z,
+        debug: this.data.debug,
+        state: this.getRenderState(),
+        renderDefault: () =>
+          PolyObject.renderPoints({
+            info,
+            polys,
+            z: this.data.z,
+            debug: this.data.debug,
+            ...this.getPathInfo(info),
+          }),
+      },
+      this.data.style.params,
+    );
   }
 
   /**

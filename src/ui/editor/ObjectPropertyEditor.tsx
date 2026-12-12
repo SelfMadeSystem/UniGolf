@@ -73,23 +73,33 @@ function SingleObjectPropertyEditor({ object }: { object: LevelObject }) {
             Copy
           </button>
         </div>
-        {Object.entries(shape ?? {}).map(([key, fieldSchema]) => {
+        {(['Behavior and geometry', 'Style'] as const).map(group => {
+          const entries = Object.entries(shape ?? {}).filter(([key]) => {
+            const isStyle = key === 'style' || key.endsWith('Color');
+            return group === 'Style' ? isStyle : !isStyle;
+          });
+          if (entries.length === 0) return null;
           return (
-            <PropertyField
-              key={key}
-              fieldKey={key}
-              fieldSchema={fieldSchema as z.ZodType}
-              object={object}
-              selected={selectedFields.includes(key)}
-              onToggleSelected={() => {
-                if (key === 'id') return;
-                setSelectedFields(current =>
-                  current.includes(key)
-                    ? current.filter(fieldKey => fieldKey !== key)
-                    : [...current, key],
-                );
-              }}
-            />
+            <section key={group} className="flex flex-col gap-2">
+              <h3 className="font-semibold text-gray-400">{group}</h3>
+              {entries.map(([key, fieldSchema]) => (
+                <PropertyField
+                  key={`${object.id}:${key}`}
+                  fieldKey={key}
+                  fieldSchema={fieldSchema as z.ZodType}
+                  object={object}
+                  selected={selectedFields.includes(key)}
+                  onToggleSelected={() => {
+                    if (key === 'id') return;
+                    setSelectedFields(current =>
+                      current.includes(key)
+                        ? current.filter(fieldKey => fieldKey !== key)
+                        : [...current, key],
+                    );
+                  }}
+                />
+              ))}
+            </section>
           );
         })}
       </div>

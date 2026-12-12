@@ -7,6 +7,7 @@ import {
 } from './schemaRegistry';
 import { SelectObjectMode } from '@/game/editor/modes/selectObjectMode';
 import { Vec2PosMode } from '@/game/editor/modes/vec2PosMode';
+import { $styleDefaultsVersion } from '@/game/editor/state';
 import { LAYERS } from '@/game/levelConfig';
 import {
   getLevelObjectClass,
@@ -17,11 +18,18 @@ import type { LevelObject } from '@/game/objects/levelObject';
 import { PolyObject } from '@/game/objects/polyObject';
 import { pass } from '@/render/drawable';
 import {
+  type StyleData,
+  createStyleComponent,
+  createStylePreset,
   getStyleIds,
+  getStylePresetIds,
   resolveStyle,
+  resolveStyleStack,
   styleSchema,
+  styleStackSchema,
   updateStyleParam,
 } from '@/render/style';
+import type { EditScene } from '@/scenes/editScene';
 import { isCurrentScene, useEditScene } from '@/ui/sceneContext';
 import {
   InstantRelAbsVec2Schema,
@@ -40,6 +48,7 @@ import {
 import { excludeShape, unionPolygons } from '@/utils/shapeUtils';
 import { Vector2 } from '@/utils/vec';
 import { Icon } from '@iconify/react';
+import { useStore } from '@nanostores/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import z, { ZodArray } from 'zod';
 
@@ -605,62 +614,215 @@ function StringField({
   );
 }
 
+function applyLevelStyleDefault(
+  scene: EditScene,
+  objectType: string,
+  replacement: StyleData | undefined,
+) {
+  const styleDefaults = { ...scene.level.config.styleDefaults };
+  if (replacement) styleDefaults[objectType] = replacement;
+  else delete styleDefaults[objectType];
+  scene.level.config = { ...scene.level.config, styleDefaults };
+  $styleDefaultsVersion.set($styleDefaultsVersion.get() + 1);
+}
+
 function StyleField({
   value,
   onChange,
   object,
 }: FieldComponentProps<typeof styleSchema>) {
+  const scene = useEditScene();
+  useStore($styleDefaultsVersion);
+  if (!(object instanceof PolyObject)) {
+    throw new Error('Style stacks require a polygon object');
+  }
   const objectType = getLevelObjectId(
-    (object as LevelObject).constructor as typeof LevelObject<any>,
+    object.constructor as typeof LevelObject<any>,
   )!;
-  const style = resolveStyle(objectType, value.id);
-  const paramsSchema = style.params;
-  const params = paramsSchema.parse(value.params);
+  const stack = resolveStyleStack(
+    objectType,
+    value,
+    scene.level.config.styleDefaults,
+  );
+
+  const setLevelDefault = (next: typeof stack | undefined) => {
+    if (!isCurrentScene(scene)) return;
+    const previous = scene.level.config.styleDefaults[objectType];
+    const apply = (replacement: typeof stack | undefined) =>
+      applyLevelStyleDefault(scene, objectType, replacement);
+    apply(next);
+    scene.editManager.history.push({
+      name: `Set ${objectType} level style`,
+      undo: () => apply(previous),
+      redo: () => apply(next),
+    });
+  };
 
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="flex min-w-48 flex-col gap-2">
+      <div className="text-gray-400">
+        {value === null ? 'Inheriting level default' : 'Object override'}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          className="rounded bg-gray-800 px-2 py-1 disabled:opacity-50"
+          disabled={value === null}
+          onClick={() => onChange(null)}
+        >
+          Use level default
+        </button>
+        <button
+          type="button"
+          className="rounded bg-gray-800 px-2 py-1"
+          onClick={() => setLevelDefault(styleStackSchema.parse(stack))}
+        >
+          Set as level default
+        </button>
+        {scene.level.config.styleDefaults[objectType] && (
+          <button
+            type="button"
+            className="rounded bg-gray-800 px-2 py-1"
+            onClick={() => setLevelDefault(undefined)}
+          >
+            Reset level default
+          </button>
+        )}
+      </div>
       <select
+        aria-label="Apply style preset"
         className="rounded bg-gray-800 px-2 text-white"
-        value={value.id}
+        value=""
         onChange={e => {
           const id = e.target.value;
-          onChange({
-            id,
-            params: resolveStyle(objectType, id).params.parse({}),
-          });
+          if (id) onChange(createStylePreset(objectType, id));
         }}
       >
-        {getStyleIds(objectType).map(id => (
+        <option value="">Apply preset...</option>
+        {getStylePresetIds(objectType).map(id => (
           <option key={id} value={id}>
             {id}
           </option>
         ))}
       </select>
-      {Object.entries(paramsSchema.shape).map(([key, fieldSchema]) => {
-        const Comp = getSchemaComponent(fieldSchema as z.ZodType);
-        if (!Comp) return null;
+      {stack.map((component, index) => {
+        const definition = resolveStyle(objectType, component.id);
+        const paramsSchema = definition.params;
+        const params = paramsSchema.parse(component.params);
+        const move = (offset: number) => {
+          const next = [...stack];
+          const target = index + offset;
+          if (target < 0 || target >= next.length) return;
+          [next[index], next[target]] = [next[target]!, next[index]!];
+          onChange(next);
+        };
         return (
-          <div key={key} className="flex items-center gap-2 text-gray-300">
-            {key}
-            <Comp
-              value={(params as Record<string, unknown>)[key]}
-              schema={fieldSchema as z.ZodType}
-              object={object}
-              onChange={v => {
-                const result = updateStyleParam(objectType, value, key, v);
-                if (!result.success) {
-                  console.error(
-                    `Invalid style parameter "${key}"`,
-                    result.error,
-                  );
-                  return;
-                }
-                onChange({ id: value.id, params: result.data });
-              }}
-            />
+          <div key={component.instanceId} className="rounded bg-gray-900 p-2">
+            <div className="flex items-center justify-between gap-1">
+              <span>{definition.label}</span>
+              <div className="flex flex-wrap gap-1">
+                <button
+                  type="button"
+                  title={`Move ${definition.label} up`}
+                  disabled={index === 0}
+                  onClick={() => move(-1)}
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  title={`Move ${definition.label} down`}
+                  disabled={index === stack.length - 1}
+                  onClick={() => move(1)}
+                >
+                  ↓
+                </button>
+                <button
+                  type="button"
+                  title={`Duplicate ${definition.label}`}
+                  onClick={() => {
+                    const copy = {
+                      ...component,
+                      instanceId: createStyleComponent(objectType, component.id)
+                        .instanceId,
+                    };
+                    onChange([
+                      ...stack.slice(0, index + 1),
+                      copy,
+                      ...stack.slice(index + 1),
+                    ]);
+                  }}
+                >
+                  Duplicate
+                </button>
+                <button
+                  type="button"
+                  title={`Remove ${definition.label}`}
+                  onClick={() => onChange(stack.filter((_, i) => i !== index))}
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+            {Object.entries(paramsSchema.shape).map(([key, fieldSchema]) => {
+              const Comp = getSchemaComponent(fieldSchema as z.ZodType);
+              if (!Comp) return null;
+              return (
+                <div
+                  key={key}
+                  className="flex items-center justify-between gap-2 text-gray-300"
+                >
+                  {key}
+                  <Comp
+                    value={params[key]}
+                    schema={fieldSchema as z.ZodType}
+                    object={object}
+                    onChange={v => {
+                      const result = updateStyleParam(
+                        objectType,
+                        component,
+                        key,
+                        v,
+                      );
+                      if (!result.success) {
+                        console.error(
+                          `Invalid style parameter "${key}"`,
+                          result.error,
+                        );
+                        return;
+                      }
+                      onChange(
+                        stack.map((item, i) =>
+                          i === index ? { ...item, params: result.data } : item,
+                        ),
+                      );
+                    }}
+                  />
+                </div>
+              );
+            })}
           </div>
         );
       })}
+      <select
+        aria-label="Add style component"
+        className="rounded bg-gray-800 px-2 text-white"
+        value=""
+        onChange={e => {
+          if (e.target.value)
+            onChange([
+              ...stack,
+              createStyleComponent(objectType, e.target.value),
+            ]);
+        }}
+      >
+        <option value="">Add component...</option>
+        {getStyleIds(objectType).map(id => (
+          <option key={id} value={id}>
+            {resolveStyle(objectType, id).label}
+          </option>
+        ))}
+      </select>
     </div>
   );
 }

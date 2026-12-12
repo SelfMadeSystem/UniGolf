@@ -1,38 +1,9 @@
 import { LAYERS } from '@/game/levelConfig';
 import { LevelObject } from '@/game/objects/levelObject';
-import type { RenderPass } from '@/render/drawable';
-import { type StyleGeometry, defineStyle, registerStyle } from '@/render/style';
+import { defineStyle, registerStyle } from '@/render/style';
 import { directionPass, highlightPass } from '@/render/styles/builtin';
 import { rgbSchema } from '@/utils/data';
 import z from 'zod';
-
-export function wallParamsSchema(color: string, outlineColor: string) {
-  return z.object({
-    color: rgbSchema.default(color),
-    outlineColor: rgbSchema.default(outlineColor),
-  });
-}
-
-export function renderWall(
-  { info, polys, z, debug }: StyleGeometry,
-  params: z.output<ReturnType<typeof wallParamsSchema>>,
-): Iterable<RenderPass> {
-  const { wallHeight, outlineWidth, waterWallHeight } = info.config;
-  return LevelObject.renderPoints({
-    info,
-    polys,
-    z,
-    debug,
-    heightLayer: LAYERS.WALL_HEIGHT,
-    outlineLayer: LAYERS.WALL_OUTLINE,
-    fillLayer: LAYERS.WALL_FILL,
-    outlineColor: params.outlineColor,
-    fillColor: params.color,
-    height: wallHeight,
-    lineWidth: outlineWidth * 2,
-    waterWallHeight: waterWallHeight - outlineWidth,
-  });
-}
 
 const WALL_TYPES = [
   ['wall', '#388164', '#29694f'],
@@ -41,28 +12,67 @@ const WALL_TYPES = [
 ] as const;
 
 for (const [type, color, outline] of WALL_TYPES) {
-  const params = wallParamsSchema(color, outline);
   registerStyle(
     type,
     'default',
     defineStyle({
-      params,
-      render: ctx => renderWall(ctx, ctx.params),
+      label: 'Wall body',
+      params: z.object({
+        color: rgbSchema.default(color),
+        outlineColor: rgbSchema.default(outline),
+      }),
+      render({ info, polys, z, debug, params }) {
+        const { wallHeight, outlineWidth, waterWallHeight } = info.config;
+        return LevelObject.renderPoints({
+          info,
+          polys,
+          z,
+          debug,
+          heightLayer: LAYERS.WALL_HEIGHT,
+          outlineLayer: LAYERS.WALL_OUTLINE,
+          fillLayer: LAYERS.WALL_FILL,
+          outlineColor: params.outlineColor,
+          fillColor: params.color,
+          height: wallHeight,
+          lineWidth: outlineWidth * 2,
+          waterWallHeight: waterWallHeight - outlineWidth,
+        });
+      },
     }),
   );
   registerStyle(
     type,
-    'industrial',
+    'highlight',
     defineStyle({
-      params: params.extend({
-        highlight: rgbSchema.default('#ffffff'),
-        showDirection: z.boolean().default(false),
+      label: 'Highlight',
+      params: z.object({
+        color: rgbSchema.default('#ffffff'),
+        minOpacity: z.number().min(0).max(1).default(0.18).meta({ step: 0.05 }),
+        maxOpacity: z.number().min(0).max(1).default(0.58).meta({ step: 0.05 }),
       }),
-      *render(ctx) {
-        yield* renderWall(ctx, ctx.params);
-        yield* highlightPass(ctx, ctx.params.highlight);
-        if (ctx.params.showDirection) yield* directionPass(ctx);
-      },
+      render: ctx =>
+        highlightPass(
+          ctx,
+          ctx.params.color,
+          ctx.params.minOpacity,
+          ctx.params.maxOpacity,
+        ),
+    }),
+  );
+}
+
+for (const type of ['movingWall', 'door']) {
+  registerStyle(
+    type,
+    'direction',
+    defineStyle({
+      label: 'Direction indicator',
+      params: z.object({
+        color: rgbSchema.default('#ffffff'),
+        size: z.number().positive().default(0.25).meta({ step: 0.05 }),
+        opacity: z.number().min(0).max(1).default(0.5).meta({ step: 0.05 }),
+      }),
+      render: ctx => directionPass(ctx, ctx.params),
     }),
   );
 }

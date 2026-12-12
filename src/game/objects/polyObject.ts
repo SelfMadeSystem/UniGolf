@@ -8,6 +8,7 @@ import {
   type RenderState,
   normalizeStyle,
   resolveStyle,
+  resolveStyleStack,
   styleSchema,
 } from '@/render/style';
 import '@/render/styles/builtin';
@@ -39,8 +40,7 @@ export const PolyObjectSchema = LevelObjectSchema.extend({
   rotation: rotationSchema.default(0),
   bounciness: numberSchema.nonnegative().default(1).meta({ step: 0.1 }),
   z: numberSchema.default(0),
-  /** Unknown style ids fall back to the default style. */
-  style: styleSchema.default({ id: 'default', params: {} }),
+  style: styleSchema.default(null),
 });
 
 const CCW_ROT_TABLE = {
@@ -92,7 +92,8 @@ export abstract class PolyObject<
 
   constructor(options: z.input<SchemaType>) {
     super(options);
-    this.data.style = normalizeStyle(this.styleObjectType(), this.data.style);
+    if (this.data.style)
+      this.data.style = normalizeStyle(this.styleObjectType(), this.data.style);
     //@ts-expect-error abstract classes don't work well with generic schemas
     this.on('scale', () => {
       this.emitAabbChange();
@@ -106,9 +107,9 @@ export abstract class PolyObject<
   }
 
   protected override prepareSet(key: string, value: unknown): unknown {
-    return key === 'style'
-      ? normalizeStyle(this.styleObjectType(), styleSchema.parse(value))
-      : super.prepareSet(key, value);
+    if (key !== 'style') return super.prepareSet(key, value);
+    const stack = styleSchema.parse(value);
+    return stack ? normalizeStyle(this.styleObjectType(), stack) : null;
   }
 
   get isSolid(): boolean {
@@ -216,27 +217,35 @@ export abstract class PolyObject<
 
   *polyRender(info: RenderInfo): Iterable<RenderPass> {
     const polys = this.getRenderPolygons();
-    const style = resolveStyle(this.styleObjectType(), this.data.style.id);
-    yield* style.render(
-      {
-        info,
-        polys,
-        origin: this.getRenderOrigin(),
-        scale: this.scale,
-        z: this.data.z,
-        debug: this.data.debug,
-        state: this.getRenderState(),
-        renderDefault: () =>
-          PolyObject.renderPoints({
-            info,
-            polys,
-            z: this.data.z,
-            debug: this.data.debug,
-            ...this.getPathInfo(info),
-          }),
-      },
-      this.data.style.params,
+    const objectType = this.styleObjectType();
+    const context = {
+      info,
+      polys,
+      origin: this.getRenderOrigin(),
+      scale: this.scale,
+      z: this.data.z,
+      debug: this.data.debug,
+      state: this.getRenderState(),
+      renderDefault: () =>
+        PolyObject.renderPoints({
+          info,
+          polys,
+          z: this.data.z,
+          debug: this.data.debug,
+          ...this.getPathInfo(info),
+        }),
+    };
+    const stack = resolveStyleStack(
+      objectType,
+      this.data.style,
+      info.config.styleDefaults,
     );
+    for (const component of stack) {
+      yield* resolveStyle(objectType, component.id).render(
+        context,
+        component.params,
+      );
+    }
   }
 
   /**

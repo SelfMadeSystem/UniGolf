@@ -1,5 +1,6 @@
 import type { RenderInfo, RenderPass } from './drawable';
 import type { Vector2 } from '@/utils/vec';
+import { nanoid } from 'nanoid';
 import z from 'zod';
 
 export type RenderState = {
@@ -9,12 +10,16 @@ export type RenderState = {
   open?: number;
 };
 
-// This is the serialized boundary. The selected style validates its own params.
-export const styleSchema = z.object({
-  id: z.string().default('default'),
+// Component parameters are validated against the selected component's schema.
+export const styleComponentSchema = z.object({
+  instanceId: z.nanoid().default(nanoid),
+  id: z.string(),
   params: z.record(z.string(), z.unknown()).default({}),
 });
-export type StyleData = z.infer<typeof styleSchema>;
+export const styleStackSchema = z.array(styleComponentSchema);
+export const styleSchema = styleStackSchema.nullable();
+export type StyleComponentData = z.infer<typeof styleComponentSchema>;
+export type StyleData = z.infer<typeof styleStackSchema>;
 
 export type StyleGeometry = {
   info: RenderInfo;
@@ -30,6 +35,7 @@ export type StyleGeometry = {
 export type StyleContext<P> = StyleGeometry & { params: P };
 
 type RegisteredStyle = {
+  label: string;
   params: z.ZodObject;
   render(
     context: StyleGeometry,
@@ -39,11 +45,13 @@ type RegisteredStyle = {
 
 /** Preserve the schema's output type for the style author; erase it only at the registry boundary. */
 export function defineStyle<S extends z.ZodObject>(definition: {
+  label: string;
   params: S;
   render(context: StyleContext<z.output<S>>): Iterable<RenderPass>;
 }): RegisteredStyle {
   const cache = new WeakMap<object, z.output<S>>();
   return {
+    label: definition.label,
     params: definition.params,
     render(context, params) {
       let parsed = cache.get(params);
@@ -80,6 +88,49 @@ export function getStyleIds(objectType: string): string[] {
   ];
 }
 
+export function createStyleComponent(
+  objectType: string,
+  id: string,
+): StyleComponentData {
+  return {
+    instanceId: nanoid(),
+    id,
+    params: resolveStyle(objectType, id).params.parse({}),
+  };
+}
+
+const presets = new Map<string, Map<string, readonly string[]>>();
+
+export function registerStylePreset(
+  objectType: string,
+  id: string,
+  components: readonly string[],
+): void {
+  for (const component of components) resolveStyle(objectType, component);
+  let byId = presets.get(objectType);
+  if (!byId) presets.set(objectType, (byId = new Map()));
+  byId.set(id, components);
+}
+
+export function getStylePresetIds(objectType: string): string[] {
+  return [
+    ...new Set([
+      ...(presets.get(ANY_OBJECT)?.keys() ?? []),
+      ...(presets.get(objectType)?.keys() ?? []),
+    ]),
+  ];
+}
+
+export function createStylePreset(objectType: string, id: string): StyleData {
+  const components =
+    presets.get(objectType)?.get(id) ?? presets.get(ANY_OBJECT)?.get(id);
+  if (!components)
+    throw new Error(`Unknown style preset "${id}" for ${objectType}`);
+  return components.map(component =>
+    createStyleComponent(objectType, component),
+  );
+}
+
 function findStyle(
   objectType: string,
   styleId: string,
@@ -100,7 +151,7 @@ export function resolveStyle(
 
 export function updateStyleParam(
   objectType: string,
-  style: StyleData,
+  style: StyleComponentData,
   key: string,
   value: unknown,
 ) {
@@ -113,21 +164,61 @@ export function normalizeStyle(
   objectType: string,
   value: StyleData,
 ): StyleData {
-  let id = value.id;
-  let style = findStyle(objectType, id);
-  if (!style) {
-    console.warn(`Unknown style "${id}" for ${objectType}; using default`);
-    id = DEFAULT_STYLE_ID;
-    style = resolveStyle(objectType, id);
-    return { id, params: style.params.parse({}) };
+  const instanceIds = new Set<string>();
+  return value.map(component => {
+    if (instanceIds.has(component.instanceId)) {
+      console.warn(
+        'Duplicate style component instance ID; assigning a new one',
+      );
+      component = { ...component, instanceId: nanoid() };
+    }
+    instanceIds.add(component.instanceId);
+    let id = component.id;
+    let style = findStyle(objectType, id);
+    if (!style) {
+      console.warn(
+        `Unknown style component "${id}" for ${objectType}; using default`,
+      );
+      id = DEFAULT_STYLE_ID;
+      style = resolveStyle(objectType, id);
+      return { ...component, id, params: style.params.parse({}) };
+    }
+    const result = style.params.safeParse(component.params);
+    if (!result.success) {
+      console.warn(
+        `Invalid parameters for ${objectType} style component "${id}"; using defaults`,
+        result.error,
+      );
+      return { ...component, id, params: style.params.parse({}) };
+    }
+    return { ...component, id, params: result.data };
+  });
+}
+
+const defaultStacks = new Map<string, StyleData>();
+const normalizedStacks = new WeakMap<StyleData, Map<string, StyleData>>();
+
+export function resolveStyleStack(
+  objectType: string,
+  override: StyleData | null,
+  levelDefaults: Record<string, StyleData>,
+): StyleData {
+  if (override) return override;
+  const levelStack = levelDefaults[objectType];
+  if (!levelStack) {
+    let stack = defaultStacks.get(objectType);
+    if (!stack) {
+      stack = createStylePreset(objectType, 'default');
+      defaultStacks.set(objectType, stack);
+    }
+    return stack;
   }
-  const result = style.params.safeParse(value.params);
-  if (!result.success) {
-    console.warn(
-      `Invalid parameters for ${objectType} style "${id}"; using defaults`,
-      result.error,
-    );
-    return { id, params: style.params.parse({}) };
+  let byType = normalizedStacks.get(levelStack);
+  if (!byType) normalizedStacks.set(levelStack, (byType = new Map()));
+  let stack = byType.get(objectType);
+  if (!stack) {
+    stack = normalizeStyle(objectType, levelStack);
+    byType.set(objectType, stack);
   }
-  return { id, params: result.data };
+  return stack;
 }

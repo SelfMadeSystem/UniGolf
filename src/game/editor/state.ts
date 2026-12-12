@@ -4,6 +4,7 @@ import { atom } from 'nanostores';
 
 export const $selectedPlaceable = atom<Placeable>(defaultPlaceable);
 export const $selectedObjects = atom<LevelObject[]>([]);
+export const $styleDefaultsVersion = atom(0);
 export const $copiedObjectProperties = atom<Record<string, unknown> | null>(
   null,
 );

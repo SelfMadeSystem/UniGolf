@@ -51,18 +51,24 @@ UI through React context.
 
 ## Polygon styles
 
-Polygon objects select a style ID and parameters in the editor. Wall, moving
-wall and door styles are defined in `src/render/styles/`; `defineStyle` infers
-the renderer's parameter type from its Zod schema. Style parameters must have
-defaults, since selecting a style resets them. Invalid stored parameters and
-unknown style IDs are reported in the console and replaced with defaults.
+Polygon objects can inherit a level default stack for their object type or use
+an individual stack. In an object's Style editor, apply a preset or add,
+duplicate, remove and reorder components. Editing an inherited stack creates an
+object override; use "Set as level default" to share a stack with other
+inheriting objects. An empty stack is allowed. Component order controls drawing
+order within the same render layer and z; global render layers still take
+precedence.
 
-Style parameters are validated at the object and editor boundaries; the
-serialized style's parameter record is dynamically typed because its schema
-depends on the selected object type and style ID. Render state provides
-optional capabilities such as activation and direction. Floor and water still
-use their existing batched renderers, and several other objects retain their
-own rendering logic.
+Wall, moving wall and door components and presets are in `src/render/styles/`.
+`defineStyle` infers each component renderer's parameter type from its Zod
+schema. Parameters must have defaults. Invalid stored parameters and unknown
+component IDs are reported in the console and replaced with defaults. The
+serialized parameter record is dynamically typed because its schema depends
+on the selected object type and component ID.
+
+Render state provides optional capabilities such as activation and direction.
+Floor and water still use their existing batched renderers, and several other
+objects retain additional object-specific rendering.
 
 ## License
 

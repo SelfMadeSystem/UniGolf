@@ -1,8 +1,12 @@
 import { LAYERS } from '@/game/levelConfig';
 import { type RenderPass, pass } from '@/render/drawable';
-import { type StyleGeometry, defineStyle, registerStyle } from '@/render/style';
-import { highlightPass } from '@/render/styles/builtin';
-import { renderWall, wallParamsSchema } from '@/render/styles/wallStyle';
+import {
+  type StyleGeometry,
+  defineStyle,
+  registerStyle,
+  registerStylePreset,
+} from '@/render/style';
+import '@/render/styles/wallStyle';
 import { rgbSchema } from '@/utils/data';
 import type { Vector2 } from '@/utils/vec';
 import z from 'zod';
@@ -99,24 +103,24 @@ function* pipeDetails(
   );
 }
 
-function createPipeStyle(color: string, outlineColor: string) {
+function createPipeStyle() {
   return defineStyle({
-    params: wallParamsSchema(color, outlineColor).extend({
-      highlight: rgbSchema.default('#ffffff'),
-      seamColor: rgbSchema.default(outlineColor),
+    label: 'Pipe details',
+    params: z.object({
+      seamColor: rgbSchema.default('#29694f'),
       rivetColor: rgbSchema.default('#1d5440'),
       seamSpacing: z.number().positive().default(50),
       seamLength: z.number().positive().default(12.5),
       rivets: z.boolean().default(true),
     }),
     *render(ctx) {
-      yield* renderWall(ctx, ctx.params);
-      yield* highlightPass(ctx, ctx.params.highlight);
       yield* pipeDetails(ctx, ctx.params);
     },
   });
 }
 
-for (const type of ['wall', 'movingWall'] as const) {
-  registerStyle(type, 'pipe', createPipeStyle('#388164', '#29694f'));
+for (const type of ['wall', 'movingWall', 'door'] as const) {
+  registerStyle(type, 'pipeDetails', createPipeStyle());
+  registerStylePreset(type, 'industrial', ['default', 'highlight']);
+  registerStylePreset(type, 'pipe', ['default', 'highlight', 'pipeDetails']);
 }

@@ -6,7 +6,9 @@ import {
   clonePropertyValue,
   setCopiedObjectProperties,
 } from '@/game/editor/state';
+import { Floor } from '@/game/objects/floor';
 import { LevelObject } from '@/game/objects/levelObject';
+import { Water } from '@/game/objects/water';
 import { isCurrentScene, useEditScene } from '@/ui/sceneContext';
 import { useStore } from '@nanostores/react';
 import { atom } from 'nanostores';
@@ -57,7 +59,7 @@ function SingleObjectPropertyEditor({ object }: { object: LevelObject }) {
       <summary className="cursor-pointer text-gray-300">
         Advanced Options
       </summary>
-      <div className="flex flex-col gap-2 text-xs">
+      <div className="flex max-h-[65vh] flex-col gap-2 overflow-y-auto text-xs">
         <div className="flex items-center justify-between gap-2">
           <div className="text-gray-400">
             {selectedFields.length === 0
@@ -75,6 +77,11 @@ function SingleObjectPropertyEditor({ object }: { object: LevelObject }) {
         </div>
         {(['Behavior and geometry', 'Style'] as const).map(group => {
           const entries = Object.entries(shape ?? {}).filter(([key]) => {
+            if (
+              key === 'style' &&
+              (object instanceof Floor || object instanceof Water)
+            )
+              return false;
             const isStyle = key === 'style' || key.endsWith('Color');
             return group === 'Style' ? isStyle : !isStyle;
           });
@@ -170,6 +177,7 @@ function PropertyField({
       ) {
         const prev = latestHistory as PropertyHistoryState;
         if (
+          fieldKey === 'style' ||
           now - prev.time > 1000 ||
           prev.key !== fieldKey ||
           prev.object !== object
@@ -241,15 +249,15 @@ function PropertyField({
 
   return (
     <div>
-      <label className="flex items-center justify-between gap-2 text-gray-300">
-        <span className="flex items-center gap-2">
+      <div className="flex items-start justify-between gap-2 text-gray-300">
+        <label className="flex items-center gap-2">
           <input
             type="checkbox"
             checked={selected}
             onChange={() => onToggleSelected()}
           />
           {fieldKey}
-        </span>
+        </label>
         {/* Lint not applicable since it's not "created" every render, just fetched */}
         {/* eslint-disable-next-line react-hooks/static-components */}
         <FieldComp
@@ -259,7 +267,7 @@ function PropertyField({
           object={object}
           key={fieldKey}
         />
-      </label>
+      </div>
     </div>
   );
 }

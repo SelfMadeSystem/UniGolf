@@ -1,3 +1,4 @@
+import { styleStackSchema } from '@/render/style';
 import { numberSchema, stringSchema } from '@/utils/data';
 import z from 'zod';
 
@@ -34,6 +35,7 @@ export enum LAYERS {
 }
 
 export const levelConfigSchema = z.object({
+  styleDefaults: z.record(z.string(), styleStackSchema).default({}),
   waterFillColor: stringSchema.default('#40A0FF'),
   waterWallColor: stringSchema.default('#779977'),
   shadowColor: stringSchema.default('#00000019'),

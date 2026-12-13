@@ -9,7 +9,6 @@ import {
   registerStylePreset,
 } from '@/render/style';
 import { lerp } from '@/utils/mathUtils';
-import { generatePathsFromPolys } from '@/utils/pathUtils';
 import z from 'zod';
 
 registerStyle(
@@ -24,16 +23,15 @@ registerStyle(
 registerStylePreset(ANY_OBJECT, 'default', [DEFAULT_STYLE_ID]);
 
 export function* highlightPass(
-  { info, polys, state, z }: StyleGeometry,
+  { info, getPaths, state, z }: StyleGeometry,
   color: string,
   minOpacity: number,
   maxOpacity: number,
 ): Iterable<RenderPass> {
-  const { fillPath } = generatePathsFromPolys(
-    polys,
+  const { fillPath } = getPaths(
     0,
     info.config.wallHeight,
-    0,
+    info.config.waterWallHeight - info.config.outlineWidth,
   );
   yield pass(
     LAYERS.WALL_FILL,

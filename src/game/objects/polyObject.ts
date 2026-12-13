@@ -4,6 +4,7 @@ import { LevelObject, LevelObjectSchema, type PathInfo } from './levelObject';
 import type { RigidBody } from './rigidBody';
 import type { LevelRuntime } from '@/game/levelRuntime';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
+import { PolygonPathCache } from '@/render/polygonPathCache';
 import {
   type RenderState,
   normalizeStyle,
@@ -89,11 +90,16 @@ export abstract class PolyObject<
   SchemaType extends typeof PolyObjectSchema = typeof PolyObjectSchema,
 > extends LevelObject<SchemaType> {
   static override schema = PolyObjectSchema;
+  private readonly renderPathCache = new PolygonPathCache();
 
   constructor(options: z.input<SchemaType>) {
     super(options);
     if (this.data.style)
       this.data.style = normalizeStyle(this.styleObjectType(), this.data.style);
+    this.onAny(key => {
+      if (key === 'shape' || key === 'scale' || key === 'rotation')
+        this.renderPathCache.clear();
+    });
     //@ts-expect-error abstract classes don't work well with generic schemas
     this.on('scale', () => {
       this.emitAabbChange();
@@ -218,22 +224,37 @@ export abstract class PolyObject<
   *polyRender(info: RenderInfo): Iterable<RenderPass> {
     const polys = this.getRenderPolygons();
     const objectType = this.styleObjectType();
+    const origin = this.getRenderOrigin();
+    const getPaths = (
+      outline: number,
+      height: number,
+      waterWallHeight: number,
+    ) =>
+      this.renderPathCache.get(polys, origin, outline, height, waterWallHeight);
     const context = {
       info,
       polys,
-      origin: this.getRenderOrigin(),
+      origin,
       scale: this.scale,
       z: this.data.z,
       debug: this.data.debug,
       state: this.getRenderState(),
-      renderDefault: () =>
-        PolyObject.renderPoints({
+      getPaths,
+      renderDefault: () => {
+        const pathInfo = this.getPathInfo(info);
+        return PolyObject.renderPoints({
           info,
           polys,
           z: this.data.z,
           debug: this.data.debug,
-          ...this.getPathInfo(info),
-        }),
+          ...pathInfo,
+          paths: getPaths(
+            pathInfo.outlineOutset ?? 0,
+            pathInfo.height ?? 0,
+            pathInfo.waterWallHeight ?? 0,
+          ),
+        });
+      },
     };
     const stack = resolveStyleStack(
       objectType,

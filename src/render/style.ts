@@ -1,4 +1,5 @@
 import type { RenderInfo, RenderPass } from './drawable';
+import type { PolygonPaths } from './polygonPathCache';
 import type { Vector2 } from '@/utils/vec';
 import { nanoid } from 'nanoid';
 import z from 'zod';
@@ -29,6 +30,11 @@ export type StyleGeometry = {
   z: number;
   debug: boolean;
   state: RenderState;
+  getPaths: (
+    outline: number,
+    height: number,
+    waterWallHeight: number,
+  ) => PolygonPaths;
   renderDefault: () => Iterable<RenderPass>;
 };
 

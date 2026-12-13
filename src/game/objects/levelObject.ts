@@ -5,6 +5,7 @@ import {
 } from '../levelObjectRegistry';
 import { GameObject, GameObjectSchema } from './gameObject';
 import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
+import type { PolygonPaths } from '@/render/polygonPathCache';
 import { AABB } from '@/utils/aabb';
 import { generatePathsFromPolys } from '@/utils/pathUtils';
 import { Vector2 } from '@/utils/vec';
@@ -207,6 +208,7 @@ export abstract class LevelObject<
   static *renderPoints({
     info,
     polys,
+    paths,
     outlineLayer,
     heightLayer,
     fillLayer,
@@ -222,9 +224,11 @@ export abstract class LevelObject<
   }: {
     info: RenderInfo;
     polys: Vector2[][];
+    paths?: PolygonPaths;
     debug?: boolean;
   } & PathInfo): Iterable<RenderPass> {
     const { shadowPath, heightPath, outlinePath, fillPath, waterWallPath } =
+      paths ??
       generatePathsFromPolys(
         polys,
         outlineOutset ?? 0,

@@ -21,7 +21,7 @@ for (const [type, color, outline] of WALL_TYPES) {
         color: rgbSchema.default(color),
         outlineColor: rgbSchema.default(outline),
       }),
-      render({ info, polys, z, debug, params }) {
+      render({ info, polys, z, debug, params, getPaths }) {
         const { wallHeight, outlineWidth, waterWallHeight } = info.config;
         return LevelObject.renderPoints({
           info,
@@ -36,6 +36,7 @@ for (const [type, color, outline] of WALL_TYPES) {
           height: wallHeight,
           lineWidth: outlineWidth * 2,
           waterWallHeight: waterWallHeight - outlineWidth,
+          paths: getPaths(0, wallHeight, waterWallHeight - outlineWidth),
         });
       },
     }),

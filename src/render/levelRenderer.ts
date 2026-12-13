@@ -85,6 +85,11 @@ class FloorRenderer extends BatchedRenderer<Floor> {
 }
 
 class WaterRenderer extends BatchedRenderer<Water> {
+  private readonly waterWallPaths = new WeakMap<
+    Path2D,
+    { height: number; path: Path2D }
+  >();
+
   protected isManual(water: Water): boolean {
     return water.isDragging;
   }
@@ -111,10 +116,19 @@ class WaterRenderer extends BatchedRenderer<Water> {
         });
         yield pass(LAYERS.WALL_SHADOW, () => info.shadowPath.addPath(path));
         clipPath.addPath(path);
-        const generated = generatePathsFromPolys(polys, 0, 0, waterWallHeight);
+        let cached = this.waterWallPaths.get(path);
+        if (!cached || cached.height !== waterWallHeight) {
+          cached = {
+            height: waterWallHeight,
+            path: generatePathsFromPolys(polys, 0, 0, waterWallHeight)
+              .waterWallPath,
+          };
+          this.waterWallPaths.set(path, cached);
+        }
+        const waterWallPath = cached.path;
         yield pass(LAYERS.WATER_WALL_FILL, ctx => {
           ctx.fillStyle = waterWallColor;
-          ctx.fill(generated.waterWallPath);
+          ctx.fill(waterWallPath);
         });
       }
     }

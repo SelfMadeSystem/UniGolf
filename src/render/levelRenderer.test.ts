@@ -2,9 +2,12 @@ import type { RenderInfo } from './drawable';
 import { LevelRenderer } from './levelRenderer';
 import { defaultLevelConfig } from '@/game/levelConfig';
 import { LevelObjectCollection } from '@/game/levelObjectCollection';
+import { Button } from '@/game/objects/button';
 import { Floor } from '@/game/objects/floor';
+import { MovingWall } from '@/game/objects/movingWall';
 import { Wall } from '@/game/objects/wall';
 import { Water } from '@/game/objects/water';
+import { createStylePreset } from '@/render/style';
 import { PlayScene } from '@/scenes/playScene';
 import { $scene } from '@/scenes/state';
 import { AABB } from '@/utils/aabb';
@@ -22,6 +25,7 @@ const originalPath2D = Object.getOwnPropertyDescriptor(globalThis, 'Path2D');
 class TestPath {
   paths: TestPath[] = [];
   points: number[][] = [];
+  transforms: (DOMMatrix2DInit | undefined)[] = [];
   moveTo(x: number, y: number) {
     this.points.push([x, y]);
   }
@@ -31,8 +35,9 @@ class TestPath {
   closePath() {}
   arc() {}
   rect() {}
-  addPath(path: TestPath) {
+  addPath(path: TestPath, transform?: DOMMatrix2DInit) {
     this.paths.push(path);
+    this.transforms.push(transform);
   }
 }
 Object.defineProperty(globalThis, 'Path2D', {
@@ -67,6 +72,8 @@ function frame(overrides: Partial<RenderInfo> = {}): RenderInfo {
 function canvas() {
   const fills: string[] = [];
   const fillPaths: TestPath[] = [];
+  const clipPaths: TestPath[] = [];
+  const strokePaths: TestPath[] = [];
   const events: string[] = [];
   const context = {
     fillStyle: '',
@@ -77,13 +84,15 @@ function canvas() {
       fills.push(this.fillStyle);
       fillPaths.push(path);
     },
-    stroke() {
+    stroke(path?: TestPath) {
+      if (path) strokePaths.push(path);
       events.push('stroke');
     },
     save() {
       events.push('save');
     },
-    clip() {
+    clip(path: TestPath) {
+      clipPaths.push(path);
       events.push('clip');
     },
     createPattern() {
@@ -100,11 +109,121 @@ function canvas() {
     ctx: context as unknown as CanvasRenderingContext2D,
     fills,
     fillPaths,
+    clipPaths,
+    strokePaths,
     events,
   };
 }
 
 describe('level renderer', () => {
+  test('reuses object paths across style components and invalidates geometry changes', () => {
+    const wall = new Wall({ style: createStylePreset('wall', 'industrial') });
+    const renderer = new LevelRenderer(new LevelObjectCollection([wall]));
+    const draw = (info = frame()) => {
+      const result = canvas();
+      renderer.render(info, result.ctx);
+      return result;
+    };
+    const fill = (result: ReturnType<typeof canvas>) =>
+      result.fillPaths[result.fills.indexOf('#388164')]!;
+
+    const first = draw();
+    const initial = fill(first);
+    expect(first.clipPaths.filter(path => path === initial)).toHaveLength(2);
+    expect(first.strokePaths).toContain(initial);
+    expect(fill(draw())).toBe(initial);
+
+    wall.set('position', new Vector2(30, 40));
+    const moved = fill(draw());
+    expect(moved).not.toBe(initial);
+    expect(moved.paths[0]).toBe(initial.paths[0]);
+    expect(moved.transforms[0]).toEqual({ e: 30, f: 40 });
+
+    wall.set('scale', new Vector2(60, 40));
+    const scaled = fill(draw());
+    expect(scaled.paths[0]).not.toBe(moved.paths[0]);
+    wall.set('rotation', 90);
+    const rotated = fill(draw());
+    expect(rotated.paths[0]).not.toBe(scaled.paths[0]);
+    wall.set('shape', 'triangle');
+    const reshaped = fill(draw());
+    expect(reshaped.paths[0]).not.toBe(rotated.paths[0]);
+
+    const differentHeight = fill(
+      draw(
+        frame({
+          config: { ...defaultLevelConfig, wallHeight: 8 },
+        }),
+      ),
+    );
+    expect(differentHeight.paths[0]).not.toBe(reshaped.paths[0]);
+    expect(fill(draw())).toBe(reshaped);
+    renderer.dispose();
+  });
+
+  test('translates cached local paths at interpolated moving-wall positions', () => {
+    const wall = new MovingWall({ position: new Vector2(100, 50) });
+    wall.prevPos = new Vector2(100, 50);
+    wall.posDelta = new Vector2(40, 20);
+    const renderer = new LevelRenderer(new LevelObjectCollection([wall]));
+    const draw = (tickInterp: number) => {
+      const result = canvas();
+      renderer.render(frame({ playing: true, tickInterp }), result.ctx);
+      return result.fillPaths[result.fills.indexOf('#388164')]!;
+    };
+    const first = draw(0.25);
+    const second = draw(0.75);
+    expect(first.transforms[0]).toEqual({ e: 110, f: 55 });
+    expect(second.transforms[0]).toEqual({ e: 130, f: 65 });
+    expect(first.paths[0]).toBe(second.paths[0]);
+    renderer.dispose();
+  });
+
+  test('updates paths as button height animates', () => {
+    const button = new Button({});
+    button.pressed = true;
+    const renderer = new LevelRenderer(new LevelObjectCollection([button]));
+    const draw = (tickInterp: number) => {
+      const info = frame({ playing: true, tickInterp });
+      const result = canvas();
+      renderer.render(info, result.ctx);
+      const color = button.getPathInfo(info).fillColor;
+      if (typeof color !== 'string') throw new Error('Expected button color');
+      return result.fillPaths[result.fills.indexOf(color)]!;
+    };
+    const first = draw(0.25);
+    const second = draw(0.75);
+    expect(first.paths[0]).not.toBe(second.paths[0]);
+    expect(draw(0.75)).toBe(second);
+    expect(draw(0.25)).toBe(first);
+    renderer.dispose();
+  });
+
+  test('reuses water-cluster paths until its geometry or water height changes', () => {
+    const water = new Water({});
+    const renderer = new LevelRenderer(new LevelObjectCollection([water]));
+    const draw = (waterWallHeight: number) => {
+      const result = canvas();
+      renderer.render(
+        frame({
+          config: { ...defaultLevelConfig, waterWallHeight },
+        }),
+        result.ctx,
+      );
+      return result.fillPaths[
+        result.fills.indexOf(defaultLevelConfig.waterWallColor)
+      ]!;
+    };
+    const first = draw(8);
+    expect(draw(8)).toBe(first);
+    const changedHeight = draw(12);
+    expect(changedHeight).not.toBe(first);
+    expect(draw(12)).toBe(changedHeight);
+    water.set('scale', new Vector2(60, 40));
+    expect(draw(12)).not.toBe(changedHeight);
+    renderer.dispose();
+  });
+
   test('isolates batch membership and per-frame config across views', () => {
     const floorA = new Floor({ floorColor: '#112233' });
     const floorB = new Floor({ floorColor: '#445566' });

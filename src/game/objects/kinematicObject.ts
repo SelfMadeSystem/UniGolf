@@ -95,7 +95,7 @@ export abstract class KinematicObject<
     return this.getBasePolygons().map(p => p.map(v => v.add(this.renderPos)));
   }
 
-  override getRenderState(): RenderState {
+  override getRenderState(_: RenderInfo): RenderState {
     const speed = this.velocity.length();
     return {
       active: speed > 0 ? 1 : 0,

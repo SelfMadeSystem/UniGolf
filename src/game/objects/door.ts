@@ -81,8 +81,8 @@ export class Door
     } else this.setVelocityTowards(this.moveTo, this.speed);
   }
 
-  override getRenderState(): RenderState {
-    const state = super.getRenderState();
+  override getRenderState(info: RenderInfo): RenderState {
+    const state = super.getRenderState(info);
     if (state.direction) return state;
     const toTarget = this.moveTo.sub(this.pos.sub(this.data.position));
     return toTarget.lenSq() > 0

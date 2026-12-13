@@ -212,7 +212,7 @@ export abstract class PolyObject<
   }
 
   /** Values styles may react to. Override to expose object state. */
-  getRenderState(): RenderState {
+  getRenderState(info: RenderInfo): RenderState {
     return {};
   }
 
@@ -238,7 +238,7 @@ export abstract class PolyObject<
       scale: this.scale,
       z: this.data.z,
       debug: this.data.debug,
-      state: this.getRenderState(),
+      state: this.getRenderState(info),
       getPaths,
       renderDefault: () => {
         const pathInfo = this.getPathInfo(info);

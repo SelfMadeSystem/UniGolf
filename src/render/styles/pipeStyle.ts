@@ -20,6 +20,7 @@ type SeamsParams = {
 type RivetsParams = {
   rivetColor: string;
   rivetInset: number;
+  rivetSize: number;
 };
 
 const MAX_SEAMS_PER_EDGE = 1024;
@@ -126,7 +127,7 @@ function* rivetsDetails(
           const bisector = inward.add(inDir.cw90().mult(-sign)).normalize();
           const at = curr.add(bisector.mult(p.rivetInset));
           ctx.beginPath();
-          ctx.arc(at.x, at.y, p.rivetInset * 0.2, 0, Math.PI * 2);
+          ctx.arc(at.x, at.y, p.rivetSize * 0.2, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -156,6 +157,7 @@ function createRivetsStyle() {
     params: z.object({
       rivetColor: rgbSchema.default('#1d5440'),
       rivetInset: z.number().positive().default(5),
+      rivetSize: z.number().positive().default(5),
     }),
     *render(ctx) {
       yield* rivetsDetails(ctx, ctx.params);

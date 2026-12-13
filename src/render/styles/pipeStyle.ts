@@ -11,15 +11,17 @@ import { rgbSchema } from '@/utils/data';
 import type { Vector2 } from '@/utils/vec';
 import z from 'zod';
 
-type PipeParams = {
+type SeamsParams = {
   seamColor: string;
-  rivetColor: string;
   seamSpacing: number;
   seamLength: number;
-  rivets: boolean;
 };
 
-const RIVET_INSET = 5;
+type RivetsParams = {
+  rivetColor: string;
+  rivetInset: number;
+};
+
 const MAX_SEAMS_PER_EDGE = 1024;
 
 export function seamCount(length: number, spacing: number): number {
@@ -37,9 +39,9 @@ function signedArea(poly: Vector2[]): number {
 }
 
 /** Seams across each long edge and rivets inside each convex corner. */
-function* pipeDetails(
+function* seamsDetails(
   { info, polys, z }: StyleGeometry,
-  p: PipeParams,
+  p: SeamsParams,
 ): Iterable<RenderPass> {
   const height = info.config.wallHeight;
   const inset = p.seamLength;
@@ -48,10 +50,7 @@ function* pipeDetails(
     ctx => {
       ctx.save();
       ctx.translate(0, -height);
-      ctx.lineCap = 'round';
-      ctx.lineWidth = info.config.outlineWidth * 0.75;
       ctx.strokeStyle = p.seamColor;
-      ctx.fillStyle = p.rivetColor;
 
       for (const poly of polys) {
         const n = poly.length;
@@ -79,21 +78,55 @@ function* pipeDetails(
             }
             ctx.stroke();
           }
+        }
+      }
+      ctx.restore();
+    },
+    z,
+  );
+}
 
-          if (
-            !p.rivets ||
-            nextLen < RIVET_INSET * 2 ||
-            prevLen < RIVET_INSET * 2
-          )
+/** Seams across each long edge and rivets inside each convex corner. */
+function* rivetsDetails(
+  { info, polys, z }: StyleGeometry,
+  p: RivetsParams,
+): Iterable<RenderPass> {
+  const height = info.config.wallHeight;
+  yield pass(
+    LAYERS.WALL_FILL,
+    ctx => {
+      ctx.save();
+      ctx.translate(0, -height);
+      ctx.lineCap = 'round';
+      ctx.lineWidth = info.config.outlineWidth * 0.75;
+      ctx.fillStyle = p.rivetColor;
+
+      for (const poly of polys) {
+        const n = poly.length;
+        const sign = Math.sign(signedArea(poly)) || 1;
+        for (let i = 0; i < n; i++) {
+          const prev = poly[(i + n - 1) % n]!;
+          const curr = poly[i]!;
+          const next = poly[(i + 1) % n]!;
+          const prevEdge = curr.sub(prev);
+          const nextEdge = next.sub(curr);
+          const nextLen = nextEdge.length();
+          const prevLen = prevEdge.length();
+          if (nextLen === 0 || prevLen === 0) continue;
+          const dir = nextEdge.mult(1 / nextLen);
+          // Inward normal for either winding.
+          const inward = dir.cw90().mult(-sign);
+
+          if (nextLen < p.rivetInset * 2 || prevLen < p.rivetInset * 2)
             continue;
           const incoming = curr.sub(prev);
           const convex = incoming.cross(nextEdge) * sign > 0;
           if (!convex) continue;
           const inDir = incoming.normalize();
           const bisector = inward.add(inDir.cw90().mult(-sign)).normalize();
-          const at = curr.add(bisector.mult(RIVET_INSET));
+          const at = curr.add(bisector.mult(p.rivetInset));
           ctx.beginPath();
-          ctx.arc(at.x, at.y, RIVET_INSET * 0.2, 0, Math.PI * 2);
+          ctx.arc(at.x, at.y, p.rivetInset * 0.2, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -103,24 +136,41 @@ function* pipeDetails(
   );
 }
 
-function createPipeStyle() {
+function createSeamsStyle() {
   return defineStyle({
-    label: 'Pipe details',
+    label: 'Seams',
     params: z.object({
       seamColor: rgbSchema.default('#29694f'),
-      rivetColor: rgbSchema.default('#1d5440'),
       seamSpacing: z.number().positive().default(50),
       seamLength: z.number().positive().default(12.5),
-      rivets: z.boolean().default(true),
     }),
     *render(ctx) {
-      yield* pipeDetails(ctx, ctx.params);
+      yield* seamsDetails(ctx, ctx.params);
+    },
+  });
+}
+
+function createRivetsStyle() {
+  return defineStyle({
+    label: 'Rivets',
+    params: z.object({
+      rivetColor: rgbSchema.default('#1d5440'),
+      rivetInset: z.number().positive().default(5),
+    }),
+    *render(ctx) {
+      yield* rivetsDetails(ctx, ctx.params);
     },
   });
 }
 
 for (const type of ['wall', 'movingWall', 'door'] as const) {
-  registerStyle(type, 'pipeDetails', createPipeStyle());
+  registerStyle(type, 'seams', createSeamsStyle());
+  registerStyle(type, 'rivets', createRivetsStyle());
   registerStylePreset(type, 'industrial', ['default', 'highlight']);
-  registerStylePreset(type, 'pipe', ['default', 'highlight', 'pipeDetails']);
+  registerStylePreset(type, 'pipe', [
+    'default',
+    'highlight',
+    'seams',
+    'rivets',
+  ]);
 }

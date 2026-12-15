@@ -51,6 +51,8 @@ function* seamsDetails(
     ctx => {
       ctx.save();
       ctx.translate(0, -height);
+      ctx.lineCap = 'round';
+      ctx.lineWidth = info.config.outlineWidth * 0.75;
       ctx.strokeStyle = p.seamColor;
 
       for (const poly of polys) {
@@ -98,8 +100,6 @@ function* rivetsDetails(
     ctx => {
       ctx.save();
       ctx.translate(0, -height);
-      ctx.lineCap = 'round';
-      ctx.lineWidth = info.config.outlineWidth * 0.75;
       ctx.fillStyle = p.rivetColor;
 
       for (const poly of polys) {

@@ -12,6 +12,10 @@ export class Wall extends PolyObject<typeof WallSchema> {
     super(options);
   }
 
+  override getRenderHeight(info: RenderInfo): number {
+    return info.config.wallHeight;
+  }
+
   override render(info: RenderInfo): Iterable<RenderPass> {
     return this.polyRender(info);
   }

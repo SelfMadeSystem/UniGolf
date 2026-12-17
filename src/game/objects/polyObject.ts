@@ -3,10 +3,11 @@ import { getLevelObjectId } from '../levelObjectRegistry';
 import { LevelObject, LevelObjectSchema, type PathInfo } from './levelObject';
 import type { RigidBody } from './rigidBody';
 import type { LevelRuntime } from '@/game/levelRuntime';
-import type { RenderInfo, RenderPass } from '@/render/drawable';
+import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
 import { PolygonPathCache } from '@/render/polygonPathCache';
 import {
   type RenderState,
+  type StyleGeometry,
   normalizeStyle,
   resolveStyle,
   resolveStyleStack,
@@ -216,6 +217,10 @@ export abstract class PolyObject<
     return {};
   }
 
+  getRenderHeight(info: RenderInfo): number {
+    return 0;
+  }
+
   /** Where the object is drawn this frame. */
   getRenderOrigin(): Vector2 {
     return this.pos;
@@ -225,17 +230,14 @@ export abstract class PolyObject<
     const polys = this.getRenderPolygons();
     const objectType = this.styleObjectType();
     const origin = this.getRenderOrigin();
-    const getPaths = (
-      outline: number,
-      height: number,
-      waterWallHeight: number,
-    ) =>
-      this.renderPathCache.get(polys, origin, outline, height, waterWallHeight);
-    const context = {
+    const getPaths = (height: number, waterWallHeight: number) =>
+      this.renderPathCache.get(polys, origin, height, waterWallHeight);
+    const context: StyleGeometry = {
       info,
       polys,
       origin,
       scale: this.scale,
+      height: this.getRenderHeight(info),
       z: this.data.z,
       debug: this.data.debug,
       state: this.getRenderState(info),
@@ -246,13 +248,8 @@ export abstract class PolyObject<
           info,
           polys,
           z: this.data.z,
-          debug: this.data.debug,
           ...pathInfo,
-          paths: getPaths(
-            pathInfo.outlineOutset ?? 0,
-            pathInfo.height ?? 0,
-            pathInfo.waterWallHeight ?? 0,
-          ),
+          paths: getPaths(pathInfo.height ?? 0, pathInfo.waterWallHeight ?? 0),
         });
       },
     };
@@ -266,6 +263,22 @@ export abstract class PolyObject<
         context,
         component.params,
       );
+    }
+    if (this.data.debug) {
+      yield pass(LAYERS.DEBUG, ctx => {
+        ctx.strokeStyle = '#0f0';
+        ctx.lineWidth = 0.5;
+        ctx.beginPath();
+        for (const points of polys) {
+          for (let i = 0; i < points.length; i++) {
+            const curr = points[i]!;
+            const next = points[(i + 1) % points.length]!;
+            ctx.moveTo(curr.x, curr.y);
+            ctx.lineTo(next.x, next.y);
+          }
+        }
+        ctx.stroke();
+      });
     }
   }
 

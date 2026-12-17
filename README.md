@@ -60,6 +60,9 @@ order within the same render layer and z; global render layers still take
 precedence.
 
 Wall, moving wall and door components and presets are in `src/render/styles/`.
+Their default stack contains separate height fill, outline, top fill and water
+wall components. Wall styles share the object's effective render height, so
+their top, extrusion and details stay aligned.
 `defineStyle` infers each component renderer's parameter type from its Zod
 schema. Parameters must have defaults. Invalid stored parameters and unknown
 component IDs are reported in the console and replaced with defaults. The

@@ -120,7 +120,7 @@ class WaterRenderer extends BatchedRenderer<Water> {
         if (!cached || cached.height !== waterWallHeight) {
           cached = {
             height: waterWallHeight,
-            path: generatePathsFromPolys(polys, 0, 0, waterWallHeight)
+            path: generatePathsFromPolys(polys, 0, waterWallHeight)
               .waterWallPath,
           };
           this.waterWallPaths.set(path, cached);

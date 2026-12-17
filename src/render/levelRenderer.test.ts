@@ -1,16 +1,17 @@
 import type { RenderInfo } from './drawable';
 import { LevelRenderer } from './levelRenderer';
-import { defaultLevelConfig } from '@/game/levelConfig';
+import { LAYERS, defaultLevelConfig } from '@/game/levelConfig';
 import { LevelObjectCollection } from '@/game/levelObjectCollection';
 import { Button } from '@/game/objects/button';
 import { Floor } from '@/game/objects/floor';
 import { MovingWall } from '@/game/objects/movingWall';
 import { Wall } from '@/game/objects/wall';
 import { Water } from '@/game/objects/water';
-import { createStylePreset } from '@/render/style';
+import { createStyleComponent, createStylePreset } from '@/render/style';
 import { PlayScene } from '@/scenes/playScene';
 import { $scene } from '@/scenes/state';
 import { AABB } from '@/utils/aabb';
+import { generatePathsFromPolys } from '@/utils/pathUtils';
 import { Vector2 } from '@/utils/vec';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { initSync } from 'ishape_wasm';
@@ -116,6 +117,89 @@ function canvas() {
 }
 
 describe('level renderer', () => {
+  test('generates floor, top and extrusion paths without polygon offsets', () => {
+    const polys = [
+      [
+        new Vector2(0, 0),
+        new Vector2(10, 0),
+        new Vector2(10, 10),
+        new Vector2(0, 10),
+      ],
+      [new Vector2(20, 0), new Vector2(25, 0), new Vector2(25, 5)],
+    ];
+    const paths = generatePathsFromPolys(polys, 4, 8);
+    const floor = paths.floorPath as unknown as TestPath;
+    const top = paths.topPath as unknown as TestPath;
+    const height = paths.heightPath as unknown as TestPath;
+    const water = paths.waterWallPath as unknown as TestPath;
+    expect(floor.points).toEqual(polys.flat().map(point => [point.x, point.y]));
+    expect(top.paths).toEqual([floor]);
+    expect(top.transforms).toEqual([{ f: -4 }]);
+    expect(height.points).toHaveLength(28);
+    expect(water.points).toHaveLength(28);
+    expect(Math.max(...water.points.map(point => point[1]!))).toBe(18);
+
+    const flat = generatePathsFromPolys(polys, 0, 0);
+    expect((flat.heightPath as unknown as TestPath).points).toHaveLength(0);
+    expect((flat.waterWallPath as unknown as TestPath).points).toHaveLength(0);
+    expect((flat.topPath as unknown as TestPath).transforms).toEqual([
+      { f: -0 },
+    ]);
+  });
+
+  test('wall components independently control their passes and share effective height', () => {
+    const stack = createStylePreset('wall', 'default');
+    const wall = new Wall({ style: stack });
+    const layers = (height: number) =>
+      [
+        ...wall.render(
+          frame({ config: { ...defaultLevelConfig, wallHeight: height } }),
+        ),
+      ].map(pass => pass.layer);
+    expect(layers(4)).toEqual([
+      LAYERS.WALL_HEIGHT,
+      LAYERS.WALL_OUTLINE,
+      LAYERS.WALL_FILL,
+      LAYERS.WATER_WALL_FILL,
+    ]);
+    expect(layers(0)).not.toContain(LAYERS.WALL_HEIGHT);
+    wall.set(
+      'style',
+      stack.filter(
+        component =>
+          component.id !== 'outline' && component.id !== 'water-wall',
+      ),
+    );
+    expect(layers(4)).toEqual([LAYERS.WALL_HEIGHT, LAYERS.WALL_FILL]);
+    wall.set('style', [createStyleComponent('wall', 'outline')]);
+    expect(layers(4)).toEqual([LAYERS.WALL_OUTLINE]);
+    wall.set('style', [
+      {
+        ...createStyleComponent('wall', 'outline'),
+        params: { color: '#123456', widthMultiplier: 0 },
+      },
+    ]);
+    expect(layers(4)).toEqual([]);
+  });
+
+  test('wall top follows changing effective height', () => {
+    const wall = new Wall({});
+    const topAt = (height: number) => {
+      wall.getRenderHeight = () => height;
+      const result = canvas();
+      const top = [...wall.render(frame())].find(
+        pass => pass.layer === LAYERS.WALL_FILL,
+      )!;
+      top.draw(result.ctx);
+      return result.fillPaths[result.fills.indexOf('#388164')]!;
+    };
+    const flat = topAt(0);
+    const raised = topAt(2.5);
+    expect(flat.paths[0]!.transforms).toEqual([{ f: -0 }]);
+    expect(raised.paths[0]!.transforms).toEqual([{ f: -2.5 }]);
+    expect(topAt(0)).toBe(flat);
+  });
+
   test('reuses object paths across style components and invalidates geometry changes', () => {
     const wall = new Wall({ style: createStylePreset('wall', 'industrial') });
     const renderer = new LevelRenderer(new LevelObjectCollection([wall]));

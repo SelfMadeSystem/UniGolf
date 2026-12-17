@@ -27,14 +27,11 @@ export type StyleGeometry = {
   polys: Vector2[][];
   origin: Vector2;
   scale: Vector2;
+  height: number;
   z: number;
   debug: boolean;
   state: RenderState;
-  getPaths: (
-    outline: number,
-    height: number,
-    waterWallHeight: number,
-  ) => PolygonPaths;
+  getPaths: (height: number, waterWallHeight: number) => PolygonPaths;
   renderDefault: () => Iterable<RenderPass>;
 };
 

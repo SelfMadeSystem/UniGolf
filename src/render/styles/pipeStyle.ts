@@ -15,6 +15,7 @@ type SeamsParams = {
   seamColor: string;
   seamSpacing: number;
   seamLength: number;
+  seamWidth: number;
 };
 
 type RivetsParams = {
@@ -41,10 +42,9 @@ function signedArea(poly: Vector2[]): number {
 
 /** Seams across each long edge and rivets inside each convex corner. */
 function* seamsDetails(
-  { info, polys, z }: StyleGeometry,
+  { polys, height, z }: StyleGeometry,
   p: SeamsParams,
 ): Iterable<RenderPass> {
-  const height = info.config.wallHeight;
   const inset = p.seamLength;
   yield pass(
     LAYERS.WALL_FILL,
@@ -52,7 +52,7 @@ function* seamsDetails(
       ctx.save();
       ctx.translate(0, -height);
       ctx.lineCap = 'round';
-      ctx.lineWidth = info.config.outlineWidth * 0.75;
+      ctx.lineWidth = p.seamWidth;
       ctx.strokeStyle = p.seamColor;
 
       for (const poly of polys) {
@@ -91,10 +91,9 @@ function* seamsDetails(
 
 /** Seams across each long edge and rivets inside each convex corner. */
 function* rivetsDetails(
-  { info, polys, z }: StyleGeometry,
+  { info, polys, height, z }: StyleGeometry,
   p: RivetsParams,
 ): Iterable<RenderPass> {
-  const height = info.config.wallHeight;
   yield pass(
     LAYERS.WALL_FILL,
     ctx => {
@@ -144,6 +143,7 @@ function createSeamsStyle() {
       seamColor: rgbSchema.default('#29694f'),
       seamSpacing: z.number().positive().default(50),
       seamLength: z.number().positive().default(12.5),
+      seamWidth: z.number().positive().default(1.5),
     }),
     *render(ctx) {
       yield* seamsDetails(ctx, ctx.params);
@@ -168,10 +168,20 @@ function createRivetsStyle() {
 for (const type of ['wall', 'movingWall', 'door'] as const) {
   registerStyle(type, 'seams', createSeamsStyle());
   registerStyle(type, 'rivets', createRivetsStyle());
-  registerStylePreset(type, 'industrial', ['default', 'highlight']);
-  registerStylePreset(type, 'pipe', [
-    'default',
+  registerStylePreset(type, 'industrial', [
+    'height-fill',
+    'height-stroke',
+    'outline',
+    'top-fill',
+    'water-wall',
     'highlight',
+  ]);
+  registerStylePreset(type, 'pipe', [
+    'height-fill',
+    'height-stroke',
+    'outline',
+    'top-fill',
+    'water-wall',
     'seams',
     'rivets',
   ]);

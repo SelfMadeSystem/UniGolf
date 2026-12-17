@@ -1,6 +1,10 @@
 import { LAYERS } from '@/game/levelConfig';
-import { LevelObject } from '@/game/objects/levelObject';
-import { defineStyle, registerStyle } from '@/render/style';
+import { pass } from '@/render/drawable';
+import {
+  defineStyle,
+  registerStyle,
+  registerStylePreset,
+} from '@/render/style';
 import { directionPass, highlightPass } from '@/render/styles/builtin';
 import { rgbSchema } from '@/utils/data';
 import z from 'zod';
@@ -11,36 +15,167 @@ const WALL_TYPES = [
   ['door', '#815b38', '#694829'],
 ] as const;
 
+const DEFALUT_WIDTH = 4;
+
 for (const [type, color, outline] of WALL_TYPES) {
   registerStyle(
     type,
-    'default',
+    'top-fill',
     defineStyle({
-      label: 'Wall body',
+      label: 'Top fill',
       params: z.object({
         color: rgbSchema.default(color),
-        outlineColor: rgbSchema.default(outline),
       }),
-      render({ info, polys, z, debug, params, getPaths }) {
-        const { wallHeight, outlineWidth, waterWallHeight } = info.config;
-        return LevelObject.renderPoints({
-          info,
-          polys,
+      *render({ info, height, z, params, getPaths }) {
+        const { waterWallHeight } = info.config;
+        const { topPath } = getPaths(height, waterWallHeight);
+        yield pass(
+          LAYERS.WALL_FILL,
+          ctx => {
+            ctx.fillStyle = params.color;
+            ctx.fill(topPath);
+          },
           z,
-          debug,
-          heightLayer: LAYERS.WALL_HEIGHT,
-          outlineLayer: LAYERS.WALL_OUTLINE,
-          fillLayer: LAYERS.WALL_FILL,
-          outlineColor: params.outlineColor,
-          fillColor: params.color,
-          height: wallHeight,
-          lineWidth: outlineWidth * 2,
-          waterWallHeight: waterWallHeight - outlineWidth,
-          paths: getPaths(0, wallHeight, waterWallHeight - outlineWidth),
+        );
+      },
+    }),
+  );
+  registerStyle(
+    type,
+    'top-stroke',
+    defineStyle({
+      label: 'Top stroke',
+      params: z.object({
+        color: rgbSchema.default(color),
+        width: z.number().min(0).default(DEFALUT_WIDTH),
+      }),
+      *render({ info, height, z, params, getPaths }) {
+        const { waterWallHeight } = info.config;
+        const { topPath } = getPaths(height, waterWallHeight);
+        if (params.width <= 0) return;
+        yield pass(
+          LAYERS.WALL_FILL,
+          ctx => {
+            ctx.save();
+            ctx.clip(topPath);
+            ctx.strokeStyle = params.color;
+            ctx.lineWidth = params.width;
+            ctx.stroke(topPath);
+            ctx.restore();
+          },
+          z,
+        );
+      },
+    }),
+  );
+  registerStyle(
+    type,
+    'outline',
+    defineStyle({
+      label: 'Outline',
+      params: z.object({
+        color: rgbSchema.default(outline),
+        width: z.number().min(0).default(DEFALUT_WIDTH),
+      }),
+      *render({ info, height, z, params, getPaths }) {
+        const { waterWallHeight } = info.config;
+        const { topPath } = getPaths(height, waterWallHeight);
+        if (params.width <= 0) return;
+        yield pass(
+          LAYERS.WALL_OUTLINE,
+          ctx => {
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = params.color;
+            ctx.lineWidth = params.width;
+            ctx.stroke(topPath);
+          },
+          z,
+        );
+      },
+    }),
+  );
+  registerStyle(
+    type,
+    'height-fill',
+    defineStyle({
+      label: 'Height fill',
+      params: z.object({
+        color: rgbSchema.default(outline),
+      }),
+      *render({ info, height, z, params, getPaths }) {
+        if (height <= 0) return;
+        const { waterWallHeight } = info.config;
+        const { heightPath } = getPaths(height, waterWallHeight);
+        yield pass(
+          LAYERS.WALL_HEIGHT,
+          ctx => {
+            ctx.fillStyle = params.color;
+            ctx.fill(heightPath);
+          },
+          z,
+        );
+      },
+    }),
+  );
+  registerStyle(
+    type,
+    'height-stroke',
+    defineStyle({
+      label: 'Height stroke',
+      params: z.object({
+        color: rgbSchema.default(outline),
+        width: z.number().min(0).default(DEFALUT_WIDTH),
+      }),
+      *render({ info, height, z, params, getPaths }) {
+        if (height <= 0) return;
+        const { waterWallHeight } = info.config;
+        const { heightPath } = getPaths(height, waterWallHeight);
+        yield pass(
+          LAYERS.WALL_HEIGHT,
+          ctx => {
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = params.color;
+            ctx.lineWidth = params.width;
+            ctx.stroke(heightPath);
+          },
+          z,
+        );
+      },
+    }),
+  );
+  registerStyle(
+    type,
+    'water-wall',
+    defineStyle({
+      label: 'Water wall',
+      params: z.object({
+        width: z.number().min(0).default(DEFALUT_WIDTH),
+      }),
+      *render({ params, info, height, getPaths }) {
+        const { waterWallHeight, waterWallColor } = info.config;
+        const { waterWallPath } = getPaths(height, waterWallHeight);
+        yield pass(LAYERS.WATER_WALL_FILL, ctx => {
+          ctx.fillStyle = waterWallColor;
+          ctx.fill(waterWallPath);
+          if (params.width <= 0) return;
+          ctx.lineJoin = 'round';
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = waterWallColor;
+          ctx.lineWidth = params.width;
+          ctx.stroke(waterWallPath);
         });
       },
     }),
   );
+  registerStylePreset(type, 'default', [
+    'height-fill',
+    'height-stroke',
+    'outline',
+    'top-fill',
+    'water-wall',
+  ]);
   registerStyle(
     type,
     'highlight',
@@ -48,15 +183,15 @@ for (const [type, color, outline] of WALL_TYPES) {
       label: 'Highlight',
       params: z.object({
         color: rgbSchema.default('#ffffff'),
-        minOpacity: z.number().min(0).max(1).default(0.18).meta({ step: 0.05 }),
-        maxOpacity: z.number().min(0).max(1).default(0.58).meta({ step: 0.05 }),
+        width: z.number().min(0).default(DEFALUT_WIDTH),
+        opacity: z.number().min(0).max(1).default(0.16).meta({ step: 0.05 }),
       }),
       render: ctx =>
         highlightPass(
           ctx,
           ctx.params.color,
-          ctx.params.minOpacity,
-          ctx.params.maxOpacity,
+          ctx.params.width,
+          ctx.params.opacity,
         ),
     }),
   );

@@ -216,32 +216,23 @@ export abstract class LevelObject<
     fillColor,
     height,
     shadow,
-    outlineOutset,
     lineWidth,
     waterWallHeight,
     z,
-    debug = false,
   }: {
     info: RenderInfo;
     polys: Vector2[][];
     paths?: PolygonPaths;
-    debug?: boolean;
   } & PathInfo): Iterable<RenderPass> {
-    const { shadowPath, heightPath, outlinePath, fillPath, waterWallPath } =
-      paths ??
-      generatePathsFromPolys(
-        polys,
-        outlineOutset ?? 0,
-        height ?? 0,
-        waterWallHeight ?? 0,
-      );
+    const { floorPath, heightPath, topPath, waterWallPath } =
+      paths ?? generatePathsFromPolys(polys, height ?? 0, waterWallHeight ?? 0);
 
     yield* this.renderPaths({
       info,
-      shadowPath,
+      shadowPath: floorPath,
       heightPath,
-      outlinePath,
-      fillPath,
+      outlinePath: topPath,
+      fillPath: topPath,
       waterWallPath,
       heightLayer,
       outlineLayer,
@@ -250,28 +241,10 @@ export abstract class LevelObject<
       fillColor,
       height,
       shadow,
-      outlineOutset,
       lineWidth,
       waterWallHeight,
       z,
     });
-
-    if (debug) {
-      yield pass(LAYERS.DEBUG, ctx => {
-        ctx.strokeStyle = '#0f0';
-        ctx.lineWidth = 0.5;
-        ctx.beginPath();
-        for (const points of polys) {
-          for (let i = 0; i < points.length; i++) {
-            const curr = points[i]!;
-            const next = points[(i + 1) % points.length]!;
-            ctx.moveTo(curr.x, curr.y);
-            ctx.lineTo(next.x, next.y);
-          }
-        }
-        ctx.stroke();
-      });
-    }
   }
 
   /**

@@ -70,14 +70,14 @@ test('invalid components recover individually without losing their neighbours', 
         params: { color: '#123456' },
       }),
       styleComponentSchema.parse({
-        id: 'pipeDetails',
+        id: 'seams',
         params: { seamSpacing: 0 },
       }),
       styleComponentSchema.parse({ id: 'missing' }),
     ]);
     expect(stack.map(component => component.id)).toEqual([
       'default',
-      'pipeDetails',
+      'seams',
       'default',
     ]);
     expect(stack[0]!.params.color).toBe('#123456');
@@ -91,14 +91,20 @@ test('invalid components recover individually without losing their neighbours', 
 test('presets create independent components and stacks round-trip through serialization', () => {
   const stack = createStylePreset('wall', 'pipe');
   expect(stack.map(component => component.id)).toEqual([
+    'height',
+    'outline',
     'default',
+    'water-wall',
     'highlight',
-    'pipeDetails',
+    'seams',
+    'rivets',
   ]);
-  const detail = stack[2]!;
+  const detail = stack.find(component => component.id === 'seams')!;
   detail.params.seamSpacing = 25;
   const second = createStylePreset('wall', 'pipe');
-  expect(second[2]!.params.seamSpacing).toBe(50);
+  expect(
+    second.find(component => component.id === 'seams')!.params.seamSpacing,
+  ).toBe(50);
   const wall = new Wall({ style: stack });
   const restored = deserializeLevelObject(serializeLevelObject(wall));
   expect(restored.get('style')).toEqual(wall.get('style'));
@@ -106,7 +112,7 @@ test('presets create independent components and stacks round-trip through serial
 
 test('component edits reject invalid positive numbers without changing other components', () => {
   const stack = createStylePreset('wall', 'pipe');
-  const detail = stack[2]!;
+  const detail = stack.find(component => component.id === 'seams')!;
   for (const key of ['seamLength', 'seamSpacing']) {
     expect(updateStyleParam('wall', detail, key, 0).success).toBe(false);
   }
@@ -115,7 +121,9 @@ test('component edits reject invalid positive numbers without changing other com
   if (!result.success) throw result.error;
   expect(result.data.seamSpacing).toBe(25);
   expect(detail.params.seamSpacing).toBe(50);
-  expect(stack[0]!.params.color).toBe('#388164');
+  expect(
+    stack.find(component => component.id === 'default')!.params.color,
+  ).toBe('#388164');
 });
 
 test('component ordering is preserved within layers while global layers still win', () => {

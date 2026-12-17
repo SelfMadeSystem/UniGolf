@@ -4,7 +4,6 @@ import type { Vector2 } from '@/utils/vec';
 export type PolygonPaths = ReturnType<typeof generatePathsFromPolys>;
 
 type CacheEntry = {
-  outline: number;
   height: number;
   waterWallHeight: number;
   local: PolygonPaths;
@@ -22,10 +21,9 @@ function translatePaths(paths: PolygonPaths, origin: Vector2): PolygonPaths {
     return result;
   };
   return {
-    shadowPath: translate(paths.shadowPath),
+    floorPath: translate(paths.floorPath),
     heightPath: translate(paths.heightPath),
-    outlinePath: translate(paths.outlinePath),
-    fillPath: translate(paths.fillPath),
+    topPath: translate(paths.topPath),
     waterWallPath: translate(paths.waterWallPath),
   };
 }
@@ -41,15 +39,12 @@ export class PolygonPathCache {
   get(
     polys: Vector2[][],
     origin: Vector2,
-    outline: number,
     height: number,
     waterWallHeight: number,
   ): PolygonPaths {
     const index = this.entries.findIndex(
       entry =>
-        entry.outline === outline &&
-        entry.height === height &&
-        entry.waterWallHeight === waterWallHeight,
+        entry.height === height && entry.waterWallHeight === waterWallHeight,
     );
     if (index >= 0) {
       const entry = this.entries.splice(index, 1)[0]!;
@@ -62,15 +57,9 @@ export class PolygonPathCache {
     }
 
     const localPolys = polys.map(poly => poly.map(point => point.sub(origin)));
-    const local = generatePathsFromPolys(
-      localPolys,
-      outline,
-      height,
-      waterWallHeight,
-    );
+    const local = generatePathsFromPolys(localPolys, height, waterWallHeight);
     const world = translatePaths(local, origin);
     this.entries.push({
-      outline,
       height,
       waterWallHeight,
       local,

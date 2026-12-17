@@ -1,4 +1,3 @@
-import { lineLineIntersection } from './line';
 import { mod } from './mathUtils';
 import { Vector2 } from './vec';
 
@@ -97,218 +96,56 @@ export function generateCounterClockwisePoints(points: Vector2[]): Vector2[] {
 }
 
 export function generatePathsFromPolys(
-  points: Vector2[][],
-  outline: number,
+  polys: Vector2[][],
   height: number,
   waterWallHeight: number,
 ): {
-  shadowPath: Path2D;
+  floorPath: Path2D;
+  topPath: Path2D;
   heightPath: Path2D;
-  outlinePath: Path2D;
-  fillPath: Path2D;
   waterWallPath: Path2D;
 } {
-  const shadowPath: Path2D = new Path2D();
-  const heightPath: Path2D = new Path2D();
-  const outlinePath: Path2D = new Path2D();
-  const fillPath: Path2D = new Path2D();
-  const waterWallPath: Path2D = new Path2D();
-  for (const poly of points) {
-    const {
-      shadowPath: sp,
-      heightPath: hp,
-      outlinePath: op,
-      fillPath: fp,
-      waterWallPath: wp,
-    } = generatePathsFromPoints(poly, outline, height, waterWallHeight);
-    shadowPath.addPath(sp);
-    heightPath.addPath(hp);
-    outlinePath.addPath(op);
-    fillPath.addPath(fp);
-    waterWallPath.addPath(wp);
-  }
-
-  return {
-    shadowPath,
-    heightPath,
-    outlinePath,
-    fillPath,
-    waterWallPath,
-  };
-}
-
-export function generatePathsFromPoints(
-  points: Vector2[],
-  outline: number,
-  height: number,
-  waterWallHeight: number,
-): {
-  shadowPath: Path2D;
-  heightPath: Path2D;
-  outlinePath: Path2D;
-  fillPath: Path2D;
-  waterWallPath: Path2D;
-} {
-  const outlineOr0 = Math.abs(outline);
-  points = generateCounterClockwisePoints(points);
-  const shadowPath = new Path2D();
+  const floorPath = path2d(polys);
+  const topPath = new Path2D();
+  topPath.addPath(floorPath, { f: -height });
   const heightPath = new Path2D();
-  const outlinePath = new Path2D();
-  const fillPath = new Path2D();
   const waterWallPath = new Path2D();
 
-  let right = -Infinity;
-  let left = Infinity;
-  let top = Infinity;
-  let bottom = -Infinity;
-
-  for (const point of points) {
-    const { x, y } = point;
-    if (x < left) left = x;
-    if (x > right) right = x;
-    if (y < top) top = y;
-    if (y > bottom) bottom = y;
-  }
-
-  left -= outlineOr0;
-  right += outlineOr0;
-  top -= outlineOr0;
-  bottom += outlineOr0;
-
-  const newPoints: Vector2[] = [];
-
-  for (let i = 0; i < points.length; i++) {
-    const prev = points[mod(i - 1, points.length)]!;
-    const curr = points[i]!;
-    const next = points[mod(i + 1, points.length)]!;
-
-    const offsetPrev = offsetLineSegment(prev, curr, outline);
-    const offsetNext = offsetLineSegment(curr, next, outline);
-
-    const intersection = lineLineIntersection(
-      offsetPrev.start,
-      offsetPrev.end,
-      offsetNext.start,
-      offsetNext.end,
-    );
-
-    if (!intersection) {
-      throw new Error(
-        `Failed to calculate intersection for point ${curr.toString()} at index ${i}. Prev: ${prev.toString()}, Next: ${next.toString()}`,
-      );
-    }
-
-    let a = intersection;
-    let b: Vector2 | null = null;
-
-    if (
-      intersection.x < left ||
-      intersection.x > right ||
-      intersection.y < top ||
-      intersection.y > bottom
-    ) {
-      const prevClip = clipLineSegment(
-        offsetPrev.start,
-        intersection,
-        left,
-        right,
-        top,
-        bottom,
-      );
-      const nextClip = clipLineSegment(
-        intersection,
-        offsetNext.end,
-        left,
-        right,
-        top,
-        bottom,
-      );
-
-      if (!prevClip || !nextClip) {
-        throw new Error('Failed to clip line segments');
-      }
-
-      a = prevClip.end;
-      b = nextClip.start;
-    }
-
-    const op = i === 0 ? 'moveTo' : 'lineTo';
-
-    if (outline > 0) {
-      shadowPath[op](...a.a);
-      fillPath[op](curr.x, curr.y - height);
-
-      if (b) {
-        shadowPath.lineTo(...b.a);
-      }
-
-      newPoints.push(a);
-      if (b) newPoints.push(b);
-    } else {
-      shadowPath[op](...curr.a);
-      fillPath[op](a.x, a.y - height);
-      if (b) {
-        fillPath.lineTo(b.x, b.y - height);
-      }
-      newPoints.push(curr);
-    }
-  }
-
-  shadowPath.closePath();
-  fillPath.closePath();
-
-  if (height > 0 || waterWallHeight > 0) {
-    for (let i = 0; i < newPoints.length; i++) {
-      const curr = newPoints[i]!;
-      const next = newPoints[mod(i + 1, newPoints.length)]!;
-
+  for (const poly of polys) {
+    for (let i = 0; i < poly.length; i++) {
+      const curr = poly[i]!;
+      const next = poly[(i + 1) % poly.length]!;
       if (height > 0) {
-        // 0.2 because otherwise there's some weird rendering artifact where the
-        // transparent antialiased pixels are visible
-        const currH = new Vector2(curr.x, curr.y - height - 0.2);
-        const nextH = new Vector2(next.x, next.y - height - 0.2);
-
-        const cw = generateClockwisePoints([curr, currH, nextH, next]);
-
-        for (let j = 0; j < cw.length; j++) {
-          const p = cw[j]!;
-          const op = j === 0 ? 'moveTo' : 'lineTo';
-          heightPath[op](...p.a);
-        }
-
+        const face = generateClockwisePoints([
+          curr,
+          new Vector2(curr.x, curr.y - height - 0.2),
+          new Vector2(next.x, next.y - height - 0.2),
+          next,
+        ]);
+        face.forEach((point, index) =>
+          index === 0
+            ? heightPath.moveTo(point.x, point.y)
+            : heightPath.lineTo(point.x, point.y),
+        );
         heightPath.closePath();
       }
-
       if (waterWallHeight > 0) {
-        const currH = new Vector2(curr.x, curr.y + waterWallHeight);
-        const nextH = new Vector2(next.x, next.y + waterWallHeight);
-
-        const cw = generateClockwisePoints([
+        const face = generateClockwisePoints([
           new Vector2(curr.x, curr.y - 0.2),
-          currH,
-          nextH,
+          new Vector2(curr.x, curr.y + waterWallHeight),
+          new Vector2(next.x, next.y + waterWallHeight),
           new Vector2(next.x, next.y - 0.2),
         ]);
-
-        for (let j = 0; j < cw.length; j++) {
-          const p = cw[j]!;
-          const op = j === 0 ? 'moveTo' : 'lineTo';
-          waterWallPath[op](...p.a);
-        }
-
+        face.forEach((point, index) =>
+          index === 0
+            ? waterWallPath.moveTo(point.x, point.y)
+            : waterWallPath.lineTo(point.x, point.y),
+        );
         waterWallPath.closePath();
       }
     }
   }
-
-  for (let i = 0; i < newPoints.length; i++) {
-    const curr = newPoints[newPoints.length - i - 1]!;
-    const op = i === 0 ? 'moveTo' : 'lineTo';
-    outlinePath[op](curr.x, curr.y - height + 0.2);
-  }
-  outlinePath.closePath();
-
-  return { shadowPath, heightPath, outlinePath, fillPath, waterWallPath };
+  return { floorPath, topPath, heightPath, waterWallPath };
 }
 
 export function path2d(polys: Vector2[][], scale = 1): Path2D {

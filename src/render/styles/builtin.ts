@@ -8,7 +8,6 @@ import {
   registerStyle,
   registerStylePreset,
 } from '@/render/style';
-import { lerp } from '@/utils/mathUtils';
 import z from 'zod';
 
 registerStyle(
@@ -23,29 +22,25 @@ registerStyle(
 registerStylePreset(ANY_OBJECT, 'default', [DEFAULT_STYLE_ID]);
 
 export function* highlightPass(
-  { info, getPaths, state, z }: StyleGeometry,
+  { info, getPaths, height, z }: StyleGeometry,
   color: string,
-  minOpacity: number,
-  maxOpacity: number,
+  width: number,
+  opacity: number,
 ): Iterable<RenderPass> {
-  const { fillPath } = getPaths(
-    0,
-    info.config.wallHeight,
+  const { topPath } = getPaths(
+    height,
     info.config.waterWallHeight - info.config.outlineWidth,
   );
   yield pass(
     LAYERS.WALL_FILL,
     c => {
       c.save();
-      c.clip(fillPath);
+      c.clip(topPath);
       c.lineJoin = 'round';
       c.strokeStyle = color;
-      c.globalAlpha = Math.min(
-        1,
-        lerp(minOpacity, maxOpacity, state.active ?? 0),
-      );
-      c.lineWidth = info.config.outlineWidth * 2;
-      c.stroke(fillPath);
+      c.globalAlpha = opacity;
+      c.lineWidth = width;
+      c.stroke(topPath);
       c.restore();
     },
     z,
@@ -53,7 +48,7 @@ export function* highlightPass(
 }
 
 export function* directionPass(
-  { origin, scale, state, info, z }: StyleGeometry,
+  { origin, scale, height, state, info, z }: StyleGeometry,
   params: { color: string; size: number; opacity: number },
 ): Iterable<RenderPass> {
   const { direction } = state;
@@ -63,7 +58,7 @@ export function* directionPass(
     LAYERS.WALL_FILL,
     c => {
       c.save();
-      c.translate(origin.x, origin.y - info.config.wallHeight);
+      c.translate(origin.x, origin.y - height);
       c.rotate(direction.angle());
       c.strokeStyle = params.color;
       c.globalAlpha = params.opacity;

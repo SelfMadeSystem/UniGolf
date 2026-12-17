@@ -61,6 +61,10 @@ export class Door
     this.hitCount++;
   }
 
+  override getRenderHeight(info: RenderInfo): number {
+    return info.config.wallHeight;
+  }
+
   nextPos(): Vector2 {
     return this.data.poses[++this.moveIndex % this.data.poses.length]!;
   }

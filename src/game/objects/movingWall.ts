@@ -44,6 +44,10 @@ export class MovingWall extends KinematicObject<typeof MovingWallSchema> {
     return this.data.poses[index % this.data.poses.length]!;
   }
 
+  override getRenderHeight(info: RenderInfo): number {
+    return info.config.wallHeight;
+  }
+
   getRelativePos(p: z.output<typeof InstantRelAbsVec2Schema>) {
     if (p.relative) {
       return p.vec;

@@ -1,19 +1,12 @@
-import { LAYERS } from '../levelConfig';
 import { registerLevelObject } from '../levelObjectRegistry';
 import { KinematicObject, KinematicSchema } from './kinematicObject';
-import type { PathInfo } from './levelObject';
 import type { RigidBody } from './rigidBody';
 import type { Triggerable } from './triggerable';
 import type { LevelRuntime } from '@/game/levelRuntime';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
-import type { RenderState, StyleCapabilities } from '@/render/style';
+import type { StyleCapabilities } from '@/render/style';
 import { doorStyleProfile } from '@/render/styles/wallStyle';
-import {
-  Vec2Schema,
-  booleanSchema,
-  numberSchema,
-  rgbSchema,
-} from '@/utils/data';
+import { Vec2Schema, booleanSchema, numberSchema } from '@/utils/data';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
 
@@ -85,15 +78,6 @@ export class Door
       this.moving = false;
       this.velocity = new Vector2(0, 0);
     } else this.setVelocityTowards(this.moveTo, this.speed);
-  }
-
-  override getRenderState(info: RenderInfo): RenderState {
-    const state = super.getRenderState(info);
-    if (state.direction) return state;
-    const toTarget = this.moveTo.sub(this.pos.sub(this.data.position));
-    return toTarget.lenSq() > 0
-      ? { ...state, direction: toTarget.normalize() }
-      : state;
   }
 
   override getCapabilities(info: RenderInfo): Partial<StyleCapabilities> {

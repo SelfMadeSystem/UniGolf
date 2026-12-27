@@ -1,7 +1,7 @@
 import { PolyObject, PolyObjectSchema } from './polyObject';
 import type { LevelRuntime } from '@/game/levelRuntime';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
-import type { RenderState, StyleCapabilities } from '@/render/style';
+import type { StyleCapabilities } from '@/render/style';
 import { numberSchema } from '@/utils/data';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
@@ -93,15 +93,6 @@ export abstract class KinematicObject<
 
   override getRenderPolygons(): Vector2[][] {
     return this.getBasePolygons().map(p => p.map(v => v.add(this.renderPos)));
-  }
-
-  override getRenderState(_: RenderInfo): RenderState {
-    const speed = this.velocity.length();
-    return {
-      active: speed > 0 ? 1 : 0,
-      speed,
-      direction: speed > 0 ? this.velocity.mult(1 / speed) : undefined,
-    };
   }
 
   override getRenderOrigin(): Vector2 {

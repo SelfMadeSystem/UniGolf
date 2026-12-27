@@ -5,7 +5,6 @@ import { PolyObject, PolyObjectSchema } from './polyObject';
 import type { RigidBody } from './rigidBody';
 import type { LevelRuntime } from '@/game/levelRuntime';
 import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
-import type { RenderState } from '@/render/style';
 import { blendColors } from '@/utils/colorUtils';
 import { numberSchema } from '@/utils/data';
 import z from 'zod';
@@ -69,10 +68,6 @@ export class Boost extends PolyObject<typeof BoostSchema> {
       ctx.fillStyle = gradient;
       ctx.fill(path);
     });
-  }
-
-  override getRenderState(): RenderState {
-    return { active: this.boostTime / BOOST_EFFECT_TIME };
   }
 
   override getPathInfo(info: RenderInfo): PathInfo {

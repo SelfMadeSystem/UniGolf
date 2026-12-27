@@ -6,7 +6,6 @@ import type { RigidBody } from './rigidBody';
 import type { LevelRuntime } from '@/game/levelRuntime';
 import { getCachePattern } from '@/render/canvasCache';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
-import type { RenderState } from '@/render/style';
 import { blendColors } from '@/utils/colorUtils';
 import { numberSchema, rgbSchema } from '@/utils/data';
 import { Vector2 } from '@/utils/vec';
@@ -39,10 +38,6 @@ export class BouncyWall extends PolyObject<typeof BouncyWallSchema> {
     if (this.boostTime > 0) {
       this.boostTime--;
     }
-  }
-
-  override getRenderState(): RenderState {
-    return { active: this.boostTime / BOOST_EFFECT_TIME };
   }
 
   override getPathInfo(info: RenderInfo): PathInfo {

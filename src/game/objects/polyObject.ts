@@ -6,7 +6,6 @@ import type { LevelRuntime } from '@/game/levelRuntime';
 import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
 import { PolygonPathCache } from '@/render/polygonPathCache';
 import {
-  type RenderState,
   type StyleCapabilities,
   type StyleProfile,
   type StyleRenderContext,
@@ -218,14 +217,6 @@ export abstract class PolyObject<
       fillLayer: LAYERS.FLOOR_OBJECTS_1,
       fillColor: '#00000000',
     };
-  }
-
-  /**
-   * Values styles may react to. Override to expose object state.
-   * @deprecated Use {@link getCapabilities} instead. Will be removed soon™.
-   */
-  getRenderState(info: RenderInfo): RenderState {
-    return {};
   }
 
   getRenderHeight(info: RenderInfo): number {

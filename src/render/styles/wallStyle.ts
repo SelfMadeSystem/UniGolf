@@ -112,7 +112,7 @@ registerStyle(
                   .add(align.mult(scale).mult(0.5))
                   .add(offset)
                   .add([0, -height])
-              : new Vector2(0, 0),
+              : new Vector2(0, -height),
           );
 
           ctx.fillStyle = pattern;

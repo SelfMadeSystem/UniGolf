@@ -1,10 +1,8 @@
-import { LAYERS } from '../levelConfig';
 import { registerLevelObject } from '../levelObjectRegistry';
 import { KinematicObject, KinematicSchema } from './kinematicObject';
-import type { PathInfo } from './levelObject';
 import type { LevelRuntime } from '@/game/levelRuntime';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
-import type { RenderState, StyleCapabilities } from '@/render/style';
+import type { StyleCapabilities } from '@/render/style';
 import { movingWallStyleProfile } from '@/render/styles/wallStyle';
 import { InstantRelAbsVec2Schema, numberSchema, rgbSchema } from '@/utils/data';
 import { Vector2 } from '@/utils/vec';
@@ -76,16 +74,6 @@ export class MovingWall extends KinematicObject<typeof MovingWallSchema> {
       return this.nextPos();
     }
     return this.getRelativePos(pos);
-  }
-
-  override getRenderState(info: RenderInfo): RenderState {
-    if (!info.playing) {
-      this.moveFrom = new Vector2(0, 0);
-      this.moveTo = this.getRelativePos(this.getPosAtIndex(0));
-      this.moveIndex = 0;
-      this.setVelocityTowards(this.moveTo, this.speed);
-    }
-    return super.getRenderState(info);
   }
 
   override getCapabilities(info: RenderInfo): Partial<StyleCapabilities> {

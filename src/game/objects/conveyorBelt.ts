@@ -4,7 +4,7 @@ import type { PathInfo } from './levelObject';
 import { PolyObject, PolyObjectSchema } from './polyObject';
 import type { RigidBody } from './rigidBody';
 import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
-import type { RenderState } from '@/render/style';
+import type { StyleCapabilities } from '@/render/style';
 import { NormalVec2Schema, numberSchema, rgbSchema } from '@/utils/data';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
@@ -88,8 +88,9 @@ export class ConveyorBelt extends PolyObject<typeof ConveyorBeltSchema> {
     return false;
   }
 
-  override getRenderState(): RenderState {
+  override getCapabilities(info: RenderInfo): Partial<StyleCapabilities> {
     return {
+      ...super.getCapabilities(info),
       direction: this.data.conveyorDirection.normalize(),
       speed: this.data.conveyorSpeed,
     };

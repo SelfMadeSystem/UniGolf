@@ -4,7 +4,7 @@ import type { PathInfo } from './levelObject';
 import { PolyObject, PolyObjectSchema } from './polyObject';
 import type { RigidBody } from './rigidBody';
 import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
-import type { RenderState } from '@/render/style';
+import type { StyleCapabilities } from '@/render/style';
 import { NormalVec2Schema, numberSchema } from '@/utils/data';
 import { rgbSchema } from '@/utils/data';
 import { Vector2 } from '@/utils/vec';
@@ -99,10 +99,10 @@ export class Slope extends PolyObject<typeof SlopeSchema> {
     });
   }
 
-  override getRenderState(): RenderState {
+  override getCapabilities(info: RenderInfo): Partial<StyleCapabilities> {
     return {
+      ...super.getCapabilities(info),
       direction: this.data.slopeDirection,
-      speed: this.data.slopeForce,
     };
   }
 

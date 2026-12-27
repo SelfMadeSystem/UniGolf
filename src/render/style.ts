@@ -4,13 +4,6 @@ import type { Vector2 } from '@/utils/vec';
 import { nanoid } from 'nanoid';
 import z from 'zod';
 
-export type RenderState = {
-  active?: number;
-  direction?: Vector2;
-  speed?: number;
-  open?: number;
-};
-
 export const styleComponentSchema = z.object({
   instanceId: z.nanoid().default(nanoid),
   id: z.string(),

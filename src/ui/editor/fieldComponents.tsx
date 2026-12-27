@@ -639,10 +639,11 @@ function StyleField({
   const objectType = getLevelObjectId(
     object.constructor as typeof LevelObject<any>,
   )!;
+  const profile = object.styleProfile;
   const stack = resolveStyleStack(
-    objectType,
+    profile,
     value,
-    scene.level.config.styleDefaults,
+    scene.level.config.styleDefaults[objectType],
   );
 
   const setLevelDefault = (next: typeof stack | undefined) => {
@@ -695,18 +696,18 @@ function StyleField({
         value=""
         onChange={e => {
           const id = e.target.value;
-          if (id) onChange(createStylePreset(objectType, id));
+          if (id) onChange(createStylePreset(profile, id));
         }}
       >
         <option value="">Apply preset...</option>
-        {getStylePresetIds(objectType).map(id => (
+        {getStylePresetIds(profile).map(id => (
           <option key={id} value={id}>
             {id}
           </option>
         ))}
       </select>
       {stack.map((component, index) => {
-        const definition = resolveStyle(objectType, component.id);
+        const definition = resolveStyle(profile, component.id);
         const paramsSchema = definition.params;
         const params = paramsSchema.parse(component.params);
         const move = (offset: number) => {
@@ -743,7 +744,7 @@ function StyleField({
                   onClick={() => {
                     const copy = {
                       ...component,
-                      instanceId: createStyleComponent(objectType, component.id)
+                      instanceId: createStyleComponent(profile, component.id)
                         .instanceId,
                     };
                     onChange([
@@ -779,7 +780,7 @@ function StyleField({
                     object={object}
                     onChange={v => {
                       const result = updateStyleParam(
-                        objectType,
+                        profile,
                         component,
                         key,
                         v,
@@ -810,16 +811,13 @@ function StyleField({
         value=""
         onChange={e => {
           if (e.target.value)
-            onChange([
-              ...stack,
-              createStyleComponent(objectType, e.target.value),
-            ]);
+            onChange([...stack, createStyleComponent(profile, e.target.value)]);
         }}
       >
         <option value="">Add component...</option>
-        {getStyleIds(objectType).map(id => (
+        {getStyleIds(profile).map(id => (
           <option key={id} value={id}>
-            {resolveStyle(objectType, id).label}
+            {resolveStyle(profile, id).label}
           </option>
         ))}
       </select>

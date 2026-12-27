@@ -7,7 +7,9 @@ import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
 import { PolygonPathCache } from '@/render/polygonPathCache';
 import {
   type RenderState,
-  type StyleGeometry,
+  type StyleProfile,
+  type StyleRenderContext,
+  legacyStyleProfile,
   normalizeStyle,
   resolveStyle,
   resolveStyleStack,
@@ -91,12 +93,13 @@ export abstract class PolyObject<
   SchemaType extends typeof PolyObjectSchema = typeof PolyObjectSchema,
 > extends LevelObject<SchemaType> {
   static override schema = PolyObjectSchema;
+  static styleProfile: StyleProfile = legacyStyleProfile;
   private readonly renderPathCache = new PolygonPathCache();
 
   constructor(options: z.input<SchemaType>) {
     super(options);
     if (this.data.style)
-      this.data.style = normalizeStyle(this.styleObjectType(), this.data.style);
+      this.data.style = normalizeStyle(this.styleProfile, this.data.style);
     this.onAny(key => {
       if (key === 'shape' || key === 'scale' || key === 'rotation')
         this.renderPathCache.clear();
@@ -113,10 +116,14 @@ export abstract class PolyObject<
     return type;
   }
 
+  get styleProfile(): StyleProfile {
+    return (this.constructor as typeof PolyObject).styleProfile;
+  }
+
   protected override prepareSet(key: string, value: unknown): unknown {
     if (key !== 'style') return super.prepareSet(key, value);
     const stack = styleSchema.parse(value);
-    return stack ? normalizeStyle(this.styleObjectType(), stack) : null;
+    return stack ? normalizeStyle(this.styleProfile, stack) : null;
   }
 
   get isSolid(): boolean {
@@ -229,37 +236,51 @@ export abstract class PolyObject<
   *polyRender(info: RenderInfo): Iterable<RenderPass> {
     const polys = this.getRenderPolygons();
     const objectType = this.styleObjectType();
+    const profile = this.styleProfile;
     const origin = this.getRenderOrigin();
     const getPaths = (height: number, waterWallHeight: number) =>
       this.renderPathCache.get(polys, origin, height, waterWallHeight);
-    const context: StyleGeometry = {
+    const context: StyleRenderContext = {
       info,
-      polys,
       origin,
       scale: this.scale,
-      height: this.getRenderHeight(info),
       z: this.data.z,
-      debug: this.data.debug,
-      state: this.getRenderState(info),
-      getPaths,
-      renderDefault: () => {
-        const pathInfo = this.getPathInfo(info);
-        return PolyObject.renderPoints({
-          info,
-          polys,
-          z: this.data.z,
-          ...pathInfo,
-          paths: getPaths(pathInfo.height ?? 0, pathInfo.waterWallHeight ?? 0),
-        });
-      },
     };
+    if (profile.capabilities.includes('polygon')) context.polygon = { polys };
+    if (profile.capabilities.includes('wall')) {
+      const height = this.getRenderHeight(info);
+      context.wall = {
+        height,
+        getPaths: () => getPaths(height, info.config.waterWallHeight),
+      };
+    }
+    if (profile.capabilities.includes('direction'))
+      context.direction = {
+        value: this.getRenderState(info).direction ?? null,
+      };
+    if (profile.capabilities.includes('legacy'))
+      context.legacy = {
+        renderDefault: () => {
+          const pathInfo = this.getPathInfo(info);
+          return PolyObject.renderPoints({
+            info,
+            polys,
+            z: this.data.z,
+            ...pathInfo,
+            paths: getPaths(
+              pathInfo.height ?? 0,
+              pathInfo.waterWallHeight ?? 0,
+            ),
+          });
+        },
+      };
     const stack = resolveStyleStack(
-      objectType,
+      profile,
       this.data.style,
-      info.config.styleDefaults,
+      info.config.styleDefaults[objectType],
     );
     for (const component of stack) {
-      yield* resolveStyle(objectType, component.id).render(
+      yield* resolveStyle(profile, component.id).render(
         context,
         component.params,
       );

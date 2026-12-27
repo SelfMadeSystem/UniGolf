@@ -1,9 +1,8 @@
 import { LAYERS } from '@/game/levelConfig';
 import { type RenderPass, pass } from '@/render/drawable';
 import {
-  ANY_OBJECT,
-  DEFAULT_STYLE_ID,
-  type StyleGeometry,
+  type StyleBaseContext,
+  type StyleCapabilities,
   defineStyle,
   registerStyle,
   registerStylePreset,
@@ -11,26 +10,23 @@ import {
 import z from 'zod';
 
 registerStyle(
-  ANY_OBJECT,
-  DEFAULT_STYLE_ID,
+  'legacy',
   defineStyle({
     label: 'Object appearance',
+    requires: ['legacy'],
     params: z.object({}),
-    render: ctx => ctx.renderDefault(),
+    render: ctx => ctx.legacy.renderDefault(),
   }),
 );
-registerStylePreset(ANY_OBJECT, 'default', [DEFAULT_STYLE_ID]);
+registerStylePreset('legacy', ['legacy']);
 
 export function* highlightPass(
-  { info, getPaths, height, z }: StyleGeometry,
+  { wall: { getPaths }, z }: StyleBaseContext & Pick<StyleCapabilities, 'wall'>,
   color: string,
   width: number,
   opacity: number,
 ): Iterable<RenderPass> {
-  const { topPath } = getPaths(
-    height,
-    info.config.waterWallHeight - info.config.outlineWidth,
-  );
+  const { topPath } = getPaths();
   yield pass(
     LAYERS.WALL_FILL,
     c => {
@@ -48,18 +44,24 @@ export function* highlightPass(
 }
 
 export function* directionPass(
-  { origin, scale, height, state, info, z }: StyleGeometry,
+  {
+    origin,
+    scale,
+    wall: { height },
+    direction: { value },
+    info,
+    z,
+  }: StyleBaseContext & Pick<StyleCapabilities, 'wall' | 'direction'>,
   params: { color: string; size: number; opacity: number },
 ): Iterable<RenderPass> {
-  const { direction } = state;
-  if (!direction) return;
+  if (!value) return;
   const size = Math.min(Math.abs(scale.x), Math.abs(scale.y)) * params.size;
   yield pass(
     LAYERS.WALL_FILL,
     c => {
       c.save();
       c.translate(origin.x, origin.y - height);
-      c.rotate(direction.angle());
+      c.rotate(value.angle());
       c.strokeStyle = params.color;
       c.globalAlpha = params.opacity;
       c.lineWidth = info.config.outlineWidth;

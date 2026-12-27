@@ -60,18 +60,19 @@ order within the same render layer and z; global render layers still take
 precedence.
 
 Wall, moving wall and door components and presets are in `src/render/styles/`.
-Their default stack contains separate height fill, outline, top fill and water
-wall components. Wall styles share the object's effective render height, so
-their top, extrusion and details stay aligned.
-`defineStyle` infers each component renderer's parameter type from its Zod
-schema. Parameters must have defaults. Invalid stored parameters and unknown
-component IDs are reported in the console and replaced with defaults. The
-serialized parameter record is dynamically typed because its schema depends
-on the selected object type and component ID.
+Each component is registered once and declares its required capabilities.
+Object profiles select compatible components, a default preset and any
+object-specific parameter defaults; direction remains available to moving
+objects while they are stationary. `defineStyle` infers the renderer's
+capability and parameter types from its requirements and Zod schema.
+Parameters must have defaults. Invalid stored parameters are reported and
+replaced with defaults; unknown or incompatible components are reported and
+removed. Serialized parameter records are validated using the selected
+component's schema.
 
-Render state provides optional capabilities such as activation and direction.
-Floor and water still use their existing batched renderers, and several other
-objects retain additional object-specific rendering.
+Wall styles share the object's effective render height, so their top, extrusion
+and details stay aligned. Floor and water still use their existing batched
+renderers, and other objects retain their legacy rendering until migrated.
 
 ## License
 

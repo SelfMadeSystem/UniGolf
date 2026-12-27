@@ -5,6 +5,7 @@ import type { PathInfo } from './levelObject';
 import type { LevelRuntime } from '@/game/levelRuntime';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
 import type { RenderState } from '@/render/style';
+import { movingWallStyleProfile } from '@/render/styles/wallStyle';
 import { InstantRelAbsVec2Schema, numberSchema, rgbSchema } from '@/utils/data';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
@@ -28,6 +29,7 @@ export const MovingWallSchema = KinematicSchema.extend({
 
 export class MovingWall extends KinematicObject<typeof MovingWallSchema> {
   static override schema = MovingWallSchema;
+  static override styleProfile = movingWallStyleProfile;
   public moveFrom: Vector2 = new Vector2(0);
   public moveTo: Vector2 = new Vector2(0);
   public moveIndex: number = 0;

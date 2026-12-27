@@ -7,6 +7,7 @@ import type { Triggerable } from './triggerable';
 import type { LevelRuntime } from '@/game/levelRuntime';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
 import type { RenderState } from '@/render/style';
+import { doorStyleProfile } from '@/render/styles/wallStyle';
 import {
   Vec2Schema,
   booleanSchema,
@@ -37,6 +38,7 @@ export class Door
   implements Triggerable
 {
   static override schema = DoorSchema;
+  static override styleProfile = doorStyleProfile;
   public moveFrom: Vector2 = new Vector2(0);
   public moveTo: Vector2 = new Vector2(0);
   public moveIndex: number = 0;

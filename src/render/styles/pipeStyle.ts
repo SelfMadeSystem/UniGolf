@@ -1,7 +1,8 @@
 import { LAYERS } from '@/game/levelConfig';
 import { type RenderPass, pass } from '@/render/drawable';
 import {
-  type StyleGeometry,
+  type StyleBaseContext,
+  type StyleCapabilities,
   defineStyle,
   registerStyle,
   registerStylePreset,
@@ -42,7 +43,11 @@ function signedArea(poly: Vector2[]): number {
 
 /** Seams across each long edge and rivets inside each convex corner. */
 function* seamsDetails(
-  { polys, height, z }: StyleGeometry,
+  {
+    polygon: { polys },
+    wall: { height },
+    z,
+  }: StyleBaseContext & Pick<StyleCapabilities, 'polygon' | 'wall'>,
   p: SeamsParams,
 ): Iterable<RenderPass> {
   const inset = p.seamLength;
@@ -91,7 +96,11 @@ function* seamsDetails(
 
 /** Seams across each long edge and rivets inside each convex corner. */
 function* rivetsDetails(
-  { info, polys, height, z }: StyleGeometry,
+  {
+    polygon: { polys },
+    wall: { height },
+    z,
+  }: StyleBaseContext & Pick<StyleCapabilities, 'polygon' | 'wall'>,
   p: RivetsParams,
 ): Iterable<RenderPass> {
   yield pass(
@@ -139,6 +148,7 @@ function* rivetsDetails(
 function createSeamsStyle() {
   return defineStyle({
     label: 'Seams',
+    requires: ['polygon', 'wall'],
     params: z.object({
       seamColor: rgbSchema.default('#29694f'),
       seamSpacing: z.number().positive().default(50),
@@ -154,6 +164,7 @@ function createSeamsStyle() {
 function createRivetsStyle() {
   return defineStyle({
     label: 'Rivets',
+    requires: ['polygon', 'wall'],
     params: z.object({
       rivetColor: rgbSchema.default('#1d5440'),
       rivetInset: z.number().positive().default(5),
@@ -165,24 +176,22 @@ function createRivetsStyle() {
   });
 }
 
-for (const type of ['wall', 'movingWall', 'door'] as const) {
-  registerStyle(type, 'seams', createSeamsStyle());
-  registerStyle(type, 'rivets', createRivetsStyle());
-  registerStylePreset(type, 'industrial', [
-    'height-fill',
-    'height-stroke',
-    'outline',
-    'top-fill',
-    'water-wall',
-    'highlight',
-  ]);
-  registerStylePreset(type, 'pipe', [
-    'height-fill',
-    'height-stroke',
-    'outline',
-    'top-fill',
-    'water-wall',
-    'seams',
-    'rivets',
-  ]);
-}
+registerStyle('seams', createSeamsStyle());
+registerStyle('rivets', createRivetsStyle());
+registerStylePreset('industrial', [
+  'height-fill',
+  'height-stroke',
+  'outline',
+  'top-fill',
+  'water-wall',
+  'highlight',
+]);
+registerStylePreset('pipe', [
+  'height-fill',
+  'height-stroke',
+  'outline',
+  'top-fill',
+  'water-wall',
+  'seams',
+  'rivets',
+]);

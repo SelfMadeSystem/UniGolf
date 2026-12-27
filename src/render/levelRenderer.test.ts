@@ -148,7 +148,7 @@ describe('level renderer', () => {
   });
 
   test('wall components independently control their passes and share effective height', () => {
-    const stack = createStylePreset('wall', 'default');
+    const stack = createStylePreset(Wall.styleProfile, 'default');
     const wall = new Wall({ style: stack });
     const layers = (height: number) =>
       [
@@ -157,6 +157,7 @@ describe('level renderer', () => {
         ),
       ].map(pass => pass.layer);
     expect(layers(4)).toEqual([
+      LAYERS.WALL_HEIGHT,
       LAYERS.WALL_HEIGHT,
       LAYERS.WALL_OUTLINE,
       LAYERS.WALL_FILL,
@@ -170,13 +171,17 @@ describe('level renderer', () => {
           component.id !== 'outline' && component.id !== 'water-wall',
       ),
     );
-    expect(layers(4)).toEqual([LAYERS.WALL_HEIGHT, LAYERS.WALL_FILL]);
-    wall.set('style', [createStyleComponent('wall', 'outline')]);
+    expect(layers(4)).toEqual([
+      LAYERS.WALL_HEIGHT,
+      LAYERS.WALL_HEIGHT,
+      LAYERS.WALL_FILL,
+    ]);
+    wall.set('style', [createStyleComponent(Wall.styleProfile, 'outline')]);
     expect(layers(4)).toEqual([LAYERS.WALL_OUTLINE]);
     wall.set('style', [
       {
-        ...createStyleComponent('wall', 'outline'),
-        params: { color: '#123456', widthMultiplier: 0 },
+        ...createStyleComponent(Wall.styleProfile, 'outline'),
+        params: { color: '#123456', width: 0 },
       },
     ]);
     expect(layers(4)).toEqual([]);
@@ -201,7 +206,9 @@ describe('level renderer', () => {
   });
 
   test('reuses object paths across style components and invalidates geometry changes', () => {
-    const wall = new Wall({ style: createStylePreset('wall', 'industrial') });
+    const wall = new Wall({
+      style: createStylePreset(Wall.styleProfile, 'industrial'),
+    });
     const renderer = new LevelRenderer(new LevelObjectCollection([wall]));
     const draw = (info = frame()) => {
       const result = canvas();
@@ -213,7 +220,7 @@ describe('level renderer', () => {
 
     const first = draw();
     const initial = fill(first);
-    expect(first.clipPaths.filter(path => path === initial)).toHaveLength(2);
+    expect(first.clipPaths.filter(path => path === initial)).toHaveLength(1);
     expect(first.strokePaths).toContain(initial);
     expect(fill(draw())).toBe(initial);
 
@@ -261,6 +268,18 @@ describe('level renderer', () => {
     expect(second.transforms[0]).toEqual({ e: 130, f: 65 });
     expect(first.paths[0]).toBe(second.paths[0]);
     renderer.dispose();
+  });
+
+  test('direction style remains compatible when a moving wall stops', () => {
+    const wall = new MovingWall({
+      style: [createStyleComponent(MovingWall.styleProfile, 'direction')],
+    });
+    const draw = () => [...wall.render(frame({ playing: true }))];
+    expect(draw()).toHaveLength(0);
+    wall.velocity = new Vector2(1, 0);
+    expect(draw().map(pass => pass.layer)).toEqual([LAYERS.WALL_FILL]);
+    wall.velocity = new Vector2(0, 0);
+    expect(draw()).toHaveLength(0);
   });
 
   test('updates paths as button height animates', () => {

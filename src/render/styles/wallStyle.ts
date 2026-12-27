@@ -8,7 +8,9 @@ import {
   registerStylePreset,
 } from '@/render/style';
 import { directionPass, highlightPass } from '@/render/styles/builtin';
+import { blendColors } from '@/utils/colorUtils';
 import { Vec2Schema, rgbSchema } from '@/utils/data';
+import { clamp } from '@/utils/mathUtils';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
 
@@ -51,6 +53,45 @@ registerStyle(
         LAYERS.WALL_FILL,
         ctx => {
           ctx.fillStyle = params.color;
+          ctx.fill(topPath);
+        },
+        z,
+      );
+    },
+  }),
+);
+registerStyle(
+  'top-fill-activation',
+  defineStyle({
+    label: 'Top fill (activation)',
+    requires: ['wall', 'ticksSinceActivation'],
+    params: z.object({
+      // TODO: Replace `top-fill`'s color with something that can use `ticksSinceActivation`
+      // instead of making a whole ass new style for activation
+      baseColor: rgbSchema.default(color),
+      activeColor: rgbSchema.default(color),
+      maxTicks: z.number().int().default(10),
+    }),
+    *render({
+      wall: { getPaths },
+      ticksSinceActivation,
+      z,
+      params,
+      info: { tickInterp },
+    }) {
+      const { topPath } = getPaths();
+      yield pass(
+        LAYERS.WALL_FILL,
+        ctx => {
+          const { baseColor, activeColor, maxTicks } = params;
+          const color = blendColors(
+            activeColor,
+            baseColor,
+            ticksSinceActivation >= 0
+              ? clamp((ticksSinceActivation + tickInterp) / maxTicks, 0, 1)
+              : 1,
+          );
+          ctx.fillStyle = color;
           ctx.fill(topPath);
         },
         z,
@@ -157,6 +198,49 @@ registerStyle(
           ctx.save();
           ctx.clip(topPath);
           ctx.strokeStyle = params.color;
+          ctx.lineWidth = params.width;
+          ctx.stroke(topPath);
+          ctx.restore();
+        },
+        z,
+      );
+    },
+  }),
+);
+registerStyle(
+  'top-stroke-activation',
+  defineStyle({
+    label: 'Top stroke (activation)',
+    requires: ['wall', 'ticksSinceActivation'],
+    params: z.object({
+      baseColor: rgbSchema.default(color),
+      activeColor: rgbSchema.default(color),
+      maxTicks: z.number().int().default(10),
+      width: z.number().min(0).default(DEFAULT_WIDTH),
+    }),
+    *render({
+      wall: { getPaths },
+      z,
+      params,
+      ticksSinceActivation,
+      info: { tickInterp },
+    }) {
+      const { topPath } = getPaths();
+      if (params.width <= 0) return;
+      yield pass(
+        LAYERS.WALL_FILL,
+        ctx => {
+          ctx.save();
+          ctx.clip(topPath);
+          const { baseColor, activeColor, maxTicks } = params;
+          const color = blendColors(
+            activeColor,
+            baseColor,
+            ticksSinceActivation >= 0
+              ? clamp((ticksSinceActivation + tickInterp) / maxTicks, 0, 1)
+              : 1,
+          );
+          ctx.strokeStyle = color;
           ctx.lineWidth = params.width;
           ctx.stroke(topPath);
           ctx.restore();
@@ -308,9 +392,9 @@ registerStylePreset('bouncy', [
   'height-fill',
   'height-stroke',
   'outline',
-  'top-fill',
+  'top-fill-activation',
   'top-pattern',
-  'top-stroke',
+  'top-stroke-activation',
   'highlight',
   'water-wall',
 ]);

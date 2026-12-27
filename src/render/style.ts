@@ -23,6 +23,7 @@ export type StyleCapabilities = {
   direction: Vector2;
   speed: number;
   velocity: Vector2;
+  ticksSinceActivation: number;
   legacy: { renderDefault: () => Iterable<RenderPass> };
 };
 
@@ -42,8 +43,26 @@ export type StyleContext<
 export type StyleProfile = {
   capabilities: readonly StyleCapability[];
   defaultPreset: string;
-  defaults?: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+  defaults?: Readonly<
+    Record<
+      string,
+      Readonly<Record<string, unknown>> | Readonly<Record<string, unknown>>[]
+    >
+  >;
 };
+
+function getStyleProfileDefaults(
+  profile: StyleProfile,
+  id: string,
+  idx: number,
+): Readonly<Record<string, unknown>> | undefined {
+  const defaults = profile.defaults?.[id];
+  if (!defaults) return undefined;
+  if (Array.isArray(defaults)) {
+    return defaults[idx];
+  }
+  return defaults;
+}
 
 export const legacyStyleProfile: StyleProfile = {
   capabilities: ['legacy'],
@@ -130,12 +149,13 @@ export function resolveStyle(
 export function createStyleComponent(
   profile: StyleProfile,
   id: string,
+  idx: number,
 ): StyleComponentData {
   const style = resolveStyle(profile, id);
   return {
     instanceId: nanoid(),
     id,
-    params: style.params.parse(profile.defaults?.[id] ?? {}),
+    params: style.params.parse(getStyleProfileDefaults(profile, id, idx) ?? {}),
   };
 }
 
@@ -168,7 +188,12 @@ export function createStylePreset(
 ): StyleData {
   const components = presets.get(id);
   if (!components) throw new Error(`Unknown style preset "${id}"`);
-  return components.map(component => createStyleComponent(profile, component));
+  const comps = new Map<string, number>();
+  return components.map(component => {
+    const idx = comps.get(component) ?? 0;
+    comps.set(component, idx + 1);
+    return createStyleComponent(profile, component, idx);
+  });
 }
 
 export function updateStyleParam(

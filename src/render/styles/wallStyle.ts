@@ -67,8 +67,11 @@ registerStyle(
       fill: rgbSchema.default(''),
       stroke: rgbSchema.default(''),
       lineWidth: z.number().min(0).default(DEFAULT_WIDTH),
+      lineCap: z.enum(['butt', 'round', 'square']).default('butt'),
+      lineJoin: z.enum(['miter', 'round', 'bevel']).default('miter'),
       pattern: z.string().default(''),
       size: Vec2Schema.default(new Vector2(25, 25)),
+      patternScale: z.number().int().default(0),
       align: Vec2Schema.default(new Vector2(-1, -1)),
       offset: Vec2Schema.default(new Vector2(0, 0)),
       relative: z.boolean().default(true),
@@ -82,8 +85,11 @@ registerStyle(
             fill,
             stroke,
             lineWidth,
+            lineCap,
+            lineJoin,
             pattern: pstr,
             size,
+            patternScale,
             align,
             offset,
             relative,
@@ -91,7 +97,13 @@ registerStyle(
 
           const pattern = getCachePattern(
             ctx,
-            `${fill}:${stroke}:${lineWidth}:${pstr}`,
+            [
+              ...(fill ? [fill] : []),
+              ...(stroke && lineWidth > 0
+                ? [stroke, lineWidth, lineCap, lineJoin]
+                : []),
+              pstr,
+            ].toString(),
             (ctx, scale) => {
               ctx.scale(scale, scale);
               const path = new Path2D(pstr);
@@ -102,6 +114,8 @@ registerStyle(
               if (stroke && lineWidth > 0) {
                 ctx.strokeStyle = stroke;
                 ctx.lineWidth = lineWidth;
+                ctx.lineCap = lineCap;
+                ctx.lineJoin = lineJoin;
                 ctx.stroke(path);
               }
             },
@@ -113,6 +127,7 @@ registerStyle(
                   .add(offset)
                   .add([0, -height])
               : new Vector2(0, -height),
+            info.dprZoom * 2 ** patternScale,
           );
 
           ctx.fillStyle = pattern;
@@ -249,13 +264,6 @@ registerStyle(
     },
   }),
 );
-registerStylePreset('default', [
-  'height-fill',
-  'height-stroke',
-  'outline',
-  'top-fill',
-  'water-wall',
-]);
 registerStyle(
   'highlight',
   defineStyle({
@@ -288,3 +296,21 @@ registerStyle(
     render: ctx => directionPass(ctx, ctx.params),
   }),
 );
+
+registerStylePreset('default', [
+  'height-fill',
+  'height-stroke',
+  'outline',
+  'top-fill',
+  'water-wall',
+]);
+registerStylePreset('bouncy', [
+  'height-fill',
+  'height-stroke',
+  'outline',
+  'top-fill',
+  'top-pattern',
+  'top-stroke',
+  'highlight',
+  'water-wall',
+]);

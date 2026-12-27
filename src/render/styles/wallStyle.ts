@@ -1,3 +1,4 @@
+import { getCachePattern } from '../canvasCache';
 import { LAYERS } from '@/game/levelConfig';
 import { pass } from '@/render/drawable';
 import {
@@ -7,7 +8,8 @@ import {
   registerStylePreset,
 } from '@/render/style';
 import { directionPass, highlightPass } from '@/render/styles/builtin';
-import { rgbSchema } from '@/utils/data';
+import { Vec2Schema, rgbSchema } from '@/utils/data';
+import { Vector2 } from '@/utils/vec';
 import z from 'zod';
 
 const DEFAULT_WIDTH = 4;
@@ -49,6 +51,72 @@ registerStyle(
         LAYERS.WALL_FILL,
         ctx => {
           ctx.fillStyle = params.color;
+          ctx.fill(topPath);
+        },
+        z,
+      );
+    },
+  }),
+);
+registerStyle(
+  'top-pattern',
+  defineStyle({
+    label: 'Top pattern',
+    requires: ['wall'],
+    params: z.object({
+      fill: rgbSchema.default(''),
+      stroke: rgbSchema.default(''),
+      lineWidth: z.number().min(0).default(DEFAULT_WIDTH),
+      pattern: z.string().default(''),
+      size: Vec2Schema.default(new Vector2(25, 25)),
+      align: Vec2Schema.default(new Vector2(-1, -1)),
+      offset: Vec2Schema.default(new Vector2(0, 0)),
+      relative: z.boolean().default(true),
+    }),
+    *render({ wall: { height, getPaths }, scale, origin, z, params, info }) {
+      const { topPath } = getPaths();
+      yield pass(
+        LAYERS.WALL_FILL,
+        ctx => {
+          const {
+            fill,
+            stroke,
+            lineWidth,
+            pattern: pstr,
+            size,
+            align,
+            offset,
+            relative,
+          } = params;
+
+          const pattern = getCachePattern(
+            ctx,
+            `${fill}:${stroke}:${lineWidth}:${pstr}`,
+            (ctx, scale) => {
+              ctx.scale(scale, scale);
+              const path = new Path2D(pstr);
+              if (fill) {
+                ctx.fillStyle = fill;
+                ctx.fill(path);
+              }
+              if (stroke && lineWidth > 0) {
+                ctx.strokeStyle = stroke;
+                ctx.lineWidth = lineWidth;
+                ctx.stroke(path);
+              }
+            },
+            size,
+            info.dprZoom,
+            relative
+              ? origin
+                  .add(align.mult(scale).mult(0.5))
+                  .add(offset)
+                  .add([0, -height])
+              : new Vector2(0, 0),
+          );
+
+          ctx.fillStyle = pattern;
+
           ctx.fill(topPath);
         },
         z,

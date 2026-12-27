@@ -10,7 +10,11 @@ const cache = new Map<string, CanvasPattern>();
 /**
  * Returns a cached repeating pattern. On a miss, `draw` fills a canvas using
  * the effective drawing scale. The key must uniquely describe the content;
- * size, scales, and translation are included in the cache key automatically.
+ * size and scale are included in the cache key automatically.
+ *
+ * The pattern is automatically scaled and translated according to the provided
+ * parameters, so the consumer should immediately use the pattern, not store it
+ * for later use as the translation may change before the pattern is used.
  */
 export function getCachePattern(
   ctx: CanvasRenderingContext2D,

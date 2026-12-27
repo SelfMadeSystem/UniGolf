@@ -7,6 +7,7 @@ import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
 import { PolygonPathCache } from '@/render/polygonPathCache';
 import {
   type RenderState,
+  type StyleCapabilities,
   type StyleProfile,
   type StyleRenderContext,
   legacyStyleProfile,
@@ -219,7 +220,10 @@ export abstract class PolyObject<
     };
   }
 
-  /** Values styles may react to. Override to expose object state. */
+  /**
+   * Values styles may react to. Override to expose object state.
+   * @deprecated Use {@link getCapabilities} instead. Will be removed soon™.
+   */
   getRenderState(info: RenderInfo): RenderState {
     return {};
   }
@@ -233,33 +237,19 @@ export abstract class PolyObject<
     return this.pos;
   }
 
-  *polyRender(info: RenderInfo): Iterable<RenderPass> {
+  getCapabilities(info: RenderInfo): Partial<StyleCapabilities> {
     const polys = this.getRenderPolygons();
-    const objectType = this.styleObjectType();
-    const profile = this.styleProfile;
+    const height = this.getRenderHeight(info);
     const origin = this.getRenderOrigin();
     const getPaths = (height: number, waterWallHeight: number) =>
       this.renderPathCache.get(polys, origin, height, waterWallHeight);
-    const context: StyleRenderContext = {
-      info,
-      origin,
-      scale: this.scale,
-      z: this.data.z,
-    };
-    if (profile.capabilities.includes('polygon')) context.polygon = { polys };
-    if (profile.capabilities.includes('wall')) {
-      const height = this.getRenderHeight(info);
-      context.wall = {
+    return {
+      polygon: { polys },
+      wall: {
         height,
         getPaths: () => getPaths(height, info.config.waterWallHeight),
-      };
-    }
-    if (profile.capabilities.includes('direction'))
-      context.direction = {
-        value: this.getRenderState(info).direction ?? null,
-      };
-    if (profile.capabilities.includes('legacy'))
-      context.legacy = {
+      },
+      legacy: {
         renderDefault: () => {
           const pathInfo = this.getPathInfo(info);
           return PolyObject.renderPoints({
@@ -273,7 +263,26 @@ export abstract class PolyObject<
             ),
           });
         },
-      };
+      },
+    };
+  }
+
+  *polyRender(info: RenderInfo): Iterable<RenderPass> {
+    const polys = this.getRenderPolygons();
+    const objectType = this.styleObjectType();
+    const profile = this.styleProfile;
+    const origin = this.getRenderOrigin();
+    const baseContext: StyleRenderContext = {
+      info,
+      origin,
+      scale: this.scale,
+      z: this.data.z,
+    };
+    const capabilities = this.getCapabilities(info);
+    const context: StyleRenderContext = {
+      ...baseContext,
+      ...capabilities,
+    };
     const stack = resolveStyleStack(
       profile,
       this.data.style,

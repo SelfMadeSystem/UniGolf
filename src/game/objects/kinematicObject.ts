@@ -1,7 +1,7 @@
 import { PolyObject, PolyObjectSchema } from './polyObject';
 import type { LevelRuntime } from '@/game/levelRuntime';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
-import type { RenderState } from '@/render/style';
+import type { RenderState, StyleCapabilities } from '@/render/style';
 import { numberSchema } from '@/utils/data';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
@@ -106,6 +106,15 @@ export abstract class KinematicObject<
 
   override getRenderOrigin(): Vector2 {
     return this.renderPos;
+  }
+
+  override getCapabilities(info: RenderInfo): Partial<StyleCapabilities> {
+    return {
+      ...super.getCapabilities(info),
+      direction: this.velocity.normalizeZero(),
+      speed: this.velocity.length(),
+      velocity: this.velocity,
+    };
   }
 
   override polyRender(info: RenderInfo): Iterable<RenderPass> {

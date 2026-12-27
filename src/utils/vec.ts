@@ -123,6 +123,13 @@ export class Vector2 implements BBox {
     return new Vector2(this.x / length, this.y / length);
   }
 
+  normalizeZero(): Vector2 {
+    const length = this.length();
+    return length === 0
+      ? new Vector2(0, 0)
+      : new Vector2(this.x / length, this.y / length);
+  }
+
   dot(other: VecLike): number {
     const o = new Vector2(other);
     return this.x * o.x + this.y * o.y;

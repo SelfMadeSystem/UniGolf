@@ -27,7 +27,9 @@ export type StyleCapabilities = {
     height: number;
     getPaths: () => PolygonPaths;
   };
-  direction: { value: Vector2 | null };
+  direction: Vector2;
+  speed: number;
+  velocity: Vector2;
   legacy: { renderDefault: () => Iterable<RenderPass> };
 };
 

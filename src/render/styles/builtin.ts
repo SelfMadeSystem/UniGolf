@@ -48,20 +48,20 @@ export function* directionPass(
     origin,
     scale,
     wall: { height },
-    direction: { value },
+    direction,
     info,
     z,
   }: StyleBaseContext & Pick<StyleCapabilities, 'wall' | 'direction'>,
   params: { color: string; size: number; opacity: number },
 ): Iterable<RenderPass> {
-  if (!value) return;
+  if (!direction || !direction.lenSq()) return;
   const size = Math.min(Math.abs(scale.x), Math.abs(scale.y)) * params.size;
   yield pass(
     LAYERS.WALL_FILL,
     c => {
       c.save();
       c.translate(origin.x, origin.y - height);
-      c.rotate(value.angle());
+      c.rotate(direction.angle());
       c.strokeStyle = params.color;
       c.globalAlpha = params.opacity;
       c.lineWidth = info.config.outlineWidth;

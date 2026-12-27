@@ -6,7 +6,7 @@ import type { RigidBody } from './rigidBody';
 import type { Triggerable } from './triggerable';
 import type { LevelRuntime } from '@/game/levelRuntime';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
-import type { RenderState } from '@/render/style';
+import type { RenderState, StyleCapabilities } from '@/render/style';
 import { doorStyleProfile } from '@/render/styles/wallStyle';
 import {
   Vec2Schema,
@@ -90,6 +90,15 @@ export class Door
   override getRenderState(info: RenderInfo): RenderState {
     const state = super.getRenderState(info);
     if (state.direction) return state;
+    const toTarget = this.moveTo.sub(this.pos.sub(this.data.position));
+    return toTarget.lenSq() > 0
+      ? { ...state, direction: toTarget.normalize() }
+      : state;
+  }
+
+  override getCapabilities(info: RenderInfo): Partial<StyleCapabilities> {
+    const state = super.getCapabilities(info);
+    if (state.direction?.lenSq()) return state;
     const toTarget = this.moveTo.sub(this.pos.sub(this.data.position));
     return toTarget.lenSq() > 0
       ? { ...state, direction: toTarget.normalize() }

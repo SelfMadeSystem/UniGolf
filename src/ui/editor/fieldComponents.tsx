@@ -551,7 +551,7 @@ function NumberField({
   schema,
   onChange,
   meta = schema.meta?.(),
-}: FieldComponentProps<typeof numberSchema>) {
+}: FieldComponentProps<z.ZodNumber>) {
   const [draft, setDraft] = useState<string | null>(null);
   let min = -Infinity;
   let max = Infinity;
@@ -587,10 +587,7 @@ function NumberField({
   );
 }
 
-function BooleanField({
-  value,
-  onChange,
-}: FieldComponentProps<typeof booleanSchema>) {
+function BooleanField({ value, onChange }: FieldComponentProps<z.ZodBoolean>) {
   return (
     <input
       type="checkbox"
@@ -600,10 +597,7 @@ function BooleanField({
   );
 }
 
-function StringField({
-  value,
-  onChange,
-}: FieldComponentProps<typeof stringSchema>) {
+function StringField({ value, onChange }: FieldComponentProps<z.ZodString>) {
   return (
     <input
       className="w-full rounded bg-gray-800 px-2 text-white"
@@ -611,6 +605,33 @@ function StringField({
       value={value}
       onChange={e => onChange(e.target.value)}
     />
+  );
+}
+
+function EnumField({
+  value,
+  schema,
+  onChange,
+}: FieldComponentProps<z.ZodEnum<any>>) {
+  while (
+    schema.type !== 'enum' &&
+    'unwrap' in schema &&
+    typeof schema.unwrap === 'function'
+  ) {
+    schema = schema.unwrap();
+  }
+  return (
+    <select
+      className="w-full rounded bg-gray-800 px-2 text-white"
+      value={value}
+      onChange={e => onChange(e.target.value)}
+    >
+      {schema.options.map(option => (
+        <option key={option} value={option}>
+          {option}
+        </option>
+      ))}
+    </select>
   );
 }
 
@@ -744,7 +765,7 @@ function StyleField({
                   onClick={() => {
                     const copy = {
                       ...component,
-                      instanceId: createStyleComponent(profile, component.id)
+                      instanceId: createStyleComponent(profile, component.id, 0)
                         .instanceId,
                     };
                     onChange([
@@ -811,7 +832,10 @@ function StyleField({
         value=""
         onChange={e => {
           if (e.target.value)
-            onChange([...stack, createStyleComponent(profile, e.target.value)]);
+            onChange([
+              ...stack,
+              createStyleComponent(profile, e.target.value, 0),
+            ]);
         }}
       >
         <option value="">Add component...</option>
@@ -1055,3 +1079,4 @@ registerZodTypeComponent('string', StringField);
 registerZodTypeComponent('boolean', BooleanField);
 registerZodTypeComponent('number', NumberField);
 registerZodTypeComponent('array', ArrayField);
+registerZodTypeComponent('enum', EnumField);

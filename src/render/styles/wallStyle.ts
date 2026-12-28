@@ -398,3 +398,11 @@ registerStylePreset('bouncy', [
   'highlight',
   'water-wall',
 ]);
+registerStylePreset('breakable', [
+  'height-fill',
+  'height-stroke',
+  'outline',
+  'top-fill',
+  'top-pattern',
+  'water-wall',
+]);

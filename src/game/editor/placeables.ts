@@ -219,86 +219,15 @@ export const placeableGroups: PlaceableGroup[] = [
       id: 'breakable-wall',
       name: 'Breakable Wall',
       icon: 'ph:wall-light',
+      iconColor: '#ffcc00',
       clazz: BreakableWall,
     },
-    [
-      createPlaceableGroup(
-        {
-          id: 'breakable-wall-red',
-          name: 'Red',
-          icon: 'ph:wall-light',
-          iconColor: '#ff0000',
-          clazz: BreakableWall,
-        },
-        createShapeVariations({
-          id: 'breakable-wall-red',
-          name: 'Red',
-          clazz: BreakableWall,
-          iconColor: '#ff0000',
-          props: {
-            wallColor: '#ff0000',
-            wallOutlineColor: '#800000',
-          },
-        }),
-      ),
-      createPlaceableGroup(
-        {
-          id: 'breakable-wall-yellow',
-          name: 'Yellow',
-          icon: 'ph:wall-light',
-          iconColor: '#ffcc00',
-          clazz: BreakableWall,
-        },
-        createShapeVariations({
-          id: 'breakable-wall-yellow',
-          name: 'Yellow',
-          clazz: BreakableWall,
-          iconColor: '#ffcc00',
-          props: {
-            wallColor: '#ffcc00',
-            wallOutlineColor: '#806600',
-          },
-        }),
-      ),
-      createPlaceableGroup(
-        {
-          id: 'breakable-wall-green',
-          name: 'Green',
-          icon: 'ph:wall-light',
-          iconColor: '#22c55e',
-          clazz: BreakableWall,
-        },
-        createShapeVariations({
-          id: 'breakable-wall-green',
-          name: 'Green',
-          clazz: BreakableWall,
-          iconColor: '#22c55e',
-          props: {
-            wallColor: '#22c55e',
-            wallOutlineColor: '#166534',
-          },
-        }),
-      ),
-      createPlaceableGroup(
-        {
-          id: 'breakable-wall-blue',
-          name: 'Blue',
-          icon: 'ph:wall-light',
-          iconColor: '#3b82f6',
-          clazz: BreakableWall,
-        },
-        createShapeVariations({
-          id: 'breakable-wall-blue',
-          name: 'Blue',
-          clazz: BreakableWall,
-          iconColor: '#3b82f6',
-          props: {
-            wallColor: '#3b82f6',
-            wallOutlineColor: '#1d4ed8',
-          },
-        }),
-      ),
-    ],
+    createShapeVariations({
+      id: 'breakable-wall',
+      name: 'Breakable Wall',
+      clazz: BreakableWall,
+      iconColor: '#ffcc00',
+    }),
   ),
   createPlaceableGroup(
     {

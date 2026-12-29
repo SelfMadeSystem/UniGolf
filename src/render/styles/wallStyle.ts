@@ -1,4 +1,4 @@
-import { getCachePattern } from '../canvasCache';
+import { MAX_CANVAS_DIM, getCachePattern } from '../canvasCache';
 import { LAYERS, layerSchema } from '@/game/levelConfig';
 import { pass } from '@/render/drawable';
 import {
@@ -14,6 +14,7 @@ import {
   lineJoinSchema,
   rgbSchema,
 } from '@/utils/data';
+import { calculateScaleFactor } from '@/utils/drawUtils';
 import { clamp } from '@/utils/mathUtils';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
@@ -29,6 +30,7 @@ export const wallStyleProfile: StyleProfile = {
 
 export const movingWallStyleProfile: StyleProfile = {
   ...wallStyleProfile,
+  defaultPreset: 'moving',
   capabilities: ['polygon', 'wall', 'direction'],
 };
 
@@ -513,12 +515,125 @@ registerStyle(
     },
   }),
 );
+registerStyle(
+  'direction-repeating',
+  defineStyle({
+    label: 'Direction repeating',
+    requires: ['wall', 'direction'],
+    params: z.object({
+      layer: layerSchema.default(LAYERS.WALL_FILL),
+      fill: rgbSchema.default('#0004'),
+      stroke: rgbSchema.default(''),
+      lineWidth: z.number().min(0).default(DEFAULT_WIDTH),
+      lineCap: lineCapSchema.default('butt'),
+      lineJoin: lineJoinSchema.default('miter'),
+      pattern: z
+        .string()
+        .default(
+          'M18.75 12.5L12.5 2.5L6.25 2.5L12.5 12.5L6.25 22.5L12.5 22.5Z',
+        ),
+      size: Vec2Schema.default(new Vector2(25, 25)),
+      align: Vec2Schema.default(new Vector2(-1, -1)),
+      offset: Vec2Schema.default(new Vector2(0, 0)),
+      relative: z.boolean().default(true),
+    }),
+    *render({
+      direction,
+      origin,
+      scale,
+      wall: { height, getPaths },
+      z,
+      params,
+      info,
+    }) {
+      if (!direction || !direction.lenSq()) return;
+      const { topPath } = getPaths();
+      yield pass(
+        params.layer,
+        ctx => {
+          const {
+            fill,
+            stroke,
+            lineWidth,
+            lineCap,
+            lineJoin,
+            pattern: pstr,
+            size,
+            align,
+            offset,
+            relative,
+          } = params;
+
+          const patternScale = calculateScaleFactor(
+            size,
+            info.dprZoom,
+            MAX_CANVAS_DIM,
+          );
+          const pattern = getCachePattern(
+            ctx,
+            [
+              ...(fill ? [fill] : []),
+              ...(stroke && lineWidth > 0
+                ? [stroke, lineWidth, lineCap, lineJoin]
+                : []),
+              pstr,
+            ].toString(),
+            (ctx, scale) => {
+              ctx.scale(scale, scale);
+              const path = new Path2D(pstr);
+              if (fill) {
+                ctx.fillStyle = fill;
+                ctx.fill(path);
+              }
+              if (stroke && lineWidth > 0) {
+                ctx.strokeStyle = stroke;
+                ctx.lineWidth = lineWidth;
+                ctx.lineCap = lineCap;
+                ctx.lineJoin = lineJoin;
+                ctx.stroke(path);
+              }
+            },
+            size,
+            info.dprZoom,
+          );
+          pattern.setTransform(
+            new DOMMatrix()
+              .translate(
+                ...(relative
+                  ? origin
+                      .add(align.mult(scale).mult(0.5))
+                      .add(offset)
+                      .add([0, -height])
+                  : new Vector2(0, -height)
+                ).a,
+              )
+              .scale(1 / patternScale)
+              .rotate((direction.angle() * 180) / Math.PI),
+          );
+
+          ctx.fillStyle = pattern;
+
+          ctx.fill(topPath);
+        },
+        z,
+      );
+    },
+  }),
+);
 
 registerStylePreset('default', [
   'height-fill',
   'height-stroke',
   'top-outline',
   'top-fill',
+  'water-wall',
+]);
+registerStylePreset('moving', [
+  'height-fill',
+  'height-stroke',
+  'top-outline',
+  'top-fill',
+  'direction-repeating',
   'water-wall',
 ]);
 registerStylePreset('bouncy', [
@@ -539,10 +654,14 @@ registerStylePreset('breakable', [
   'top-pattern',
   'water-wall',
 ]);
-
 registerStylePreset('button', [
   'height-fill',
   'top-fill-trigger',
   'floor-stroke',
   'water-wall',
+]);
+registerStylePreset('slope', [
+  'top-outline',
+  'top-fill',
+  'direction-repeating',
 ]);

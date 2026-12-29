@@ -71,16 +71,8 @@ export const rotationSchema = z.union([
   z.literal(270),
 ]);
 
-export const lineJoinSchema = z.union([
-  z.literal('miter'),
-  z.literal('round'),
-  z.literal('bevel'),
-]);
-export const lineCapSchema = z.union([
-  z.literal('butt'),
-  z.literal('round'),
-  z.literal('square'),
-]);
+export const lineJoinSchema = z.enum(['miter', 'round', 'bevel']);
+export const lineCapSchema = z.enum(['butt', 'round', 'square']);
 
 export const numberSchema = z.number();
 export const booleanSchema = z.boolean();

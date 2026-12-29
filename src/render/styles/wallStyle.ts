@@ -318,8 +318,6 @@ registerStyle(
       yield pass(
         params.layer,
         ctx => {
-          ctx.lineJoin = 'round';
-          ctx.lineCap = 'round';
           ctx.strokeStyle = params.color;
           ctx.lineWidth = params.width;
           ctx.lineCap = params.lineCap;
@@ -372,8 +370,6 @@ registerStyle(
       yield pass(
         params.layer,
         ctx => {
-          ctx.lineJoin = 'round';
-          ctx.lineCap = 'round';
           ctx.strokeStyle = params.color;
           ctx.lineWidth = params.width;
           ctx.lineCap = params.lineCap;
@@ -467,7 +463,6 @@ registerStyle(
           const { topPath } = getPaths();
           ctx.save();
           ctx.clip(topPath);
-          ctx.lineJoin = 'round';
           ctx.strokeStyle = params.color;
           ctx.globalAlpha = params.opacity;
           ctx.lineWidth = params.width;

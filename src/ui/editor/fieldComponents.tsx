@@ -613,22 +613,23 @@ function EnumField({
   schema,
   onChange,
 }: FieldComponentProps<z.ZodEnum<any>>) {
+  let enumSchema = schema;
   while (
-    schema.type !== 'enum' &&
-    'unwrap' in schema &&
-    typeof schema.unwrap === 'function'
+    enumSchema.type !== 'enum' &&
+    'unwrap' in enumSchema &&
+    typeof enumSchema.unwrap === 'function'
   ) {
-    schema = schema.unwrap();
+    enumSchema = enumSchema.unwrap();
   }
   return (
     <select
       className="w-full rounded bg-gray-800 px-2 text-white"
-      value={value}
-      onChange={e => onChange(e.target.value)}
+      value={enumSchema.options.indexOf(value)}
+      onChange={e => onChange(enumSchema.options[+e.target.value])}
     >
-      {schema.options.map(option => (
-        <option key={option} value={option}>
-          {option}
+      {enumSchema.options.map((option, i) => (
+        <option key={option} value={i}>
+          {typeof option === 'number' ? enumSchema.enum[option] : option}
         </option>
       ))}
     </select>

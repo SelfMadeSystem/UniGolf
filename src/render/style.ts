@@ -24,6 +24,7 @@ export type StyleCapabilities = {
   speed: number;
   velocity: Vector2;
   ticksSinceActivation: number;
+  ticksSinceTrigger: number;
   legacy: { renderDefault: () => Iterable<RenderPass> };
 };
 

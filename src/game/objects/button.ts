@@ -1,26 +1,20 @@
 import { LAYERS } from '../levelConfig';
 import { registerLevelObject } from '../levelObjectRegistry';
 import type { LevelRuntime } from '../levelRuntime';
-import type { LevelObject, PathInfo } from './levelObject';
+import type { LevelObject } from './levelObject';
 import { PolyObject, PolyObjectSchema } from './polyObject';
 import type { RigidBody } from './rigidBody';
 import type { Triggerable } from './triggerable';
-import { type RenderInfo, type RenderPass, pass } from '@/render/drawable';
-import { blendColors } from '@/utils/colorUtils';
-import { booleanSchema, objectIdSchema, rgbSchema } from '@/utils/data';
-import { lerp } from '@/utils/mathUtils';
-import { path2d } from '@/utils/pathUtils';
+import { type RenderInfo, type RenderPass } from '@/render/drawable';
+import type { StyleCapabilities, StyleProfile } from '@/render/style';
+import { wallStyleProfile } from '@/render/styles/wallStyle';
+import { booleanSchema, objectIdSchema } from '@/utils/data';
+import { clamp, lerp } from '@/utils/mathUtils';
 import z from 'zod';
 
-// Progress added per tick while animating the button press
-const PRESS_SPEED = 0.2;
-
 export const ButtonSchema = PolyObjectSchema.extend({
-  buttonColor: rgbSchema.default('#ff3221'),
-  buttonPressedColor: rgbSchema.default('#520202'),
-  buttonShadeColor: rgbSchema.default('#520000'),
-  buttonOutlineColor: rgbSchema.default('#555555'),
   once: booleanSchema.default(true),
+  pressDuration: z.number().default(10),
   triggers: z
     .array(
       objectIdSchema.optional().meta({
@@ -32,28 +26,61 @@ export const ButtonSchema = PolyObjectSchema.extend({
 
 export class Button extends PolyObject<typeof ButtonSchema> {
   static override schema = ButtonSchema;
+  static override styleProfile: StyleProfile = {
+    ...wallStyleProfile,
+    capabilities: [
+      ...wallStyleProfile.capabilities,
+      'ticksSinceTrigger',
+      'ticksSinceActivation',
+    ],
+    defaultPreset: 'button',
+    defaults: {
+      'height-fill': { layer: LAYERS.OBJECTS_2, color: '#520000' },
+      'top-fill-activation': {
+        layer: LAYERS.OBJECTS_3,
+        baseColor: '#ff3221',
+        activeColor: '#ff8221',
+      },
+      'top-fill-trigger': {
+        layer: LAYERS.OBJECTS_3,
+        baseColor: '#ff3221',
+        triggeredColor: '#520202',
+      },
+      'floor-stroke': { color: '#555555' },
+    },
+  };
 
   override get isSolid(): boolean {
     return false;
   }
 
   public pressed = false;
-  public pressProgress = 0;
+  public pressTicks = -1;
+  public activationTicks = -1;
 
   constructor(options: z.input<typeof ButtonSchema>) {
     super(options);
   }
 
-  override *render(info: RenderInfo): Iterable<RenderPass> {
-    yield* this.polyRender(info);
-    const polys = this.getRenderPolygons();
-    const path = path2d(polys);
-    yield pass(LAYERS.FLOOR_OBJECTS_1, ctx => {
-      ctx.strokeStyle = this.data.buttonOutlineColor;
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = 6;
-      ctx.stroke(path);
-    });
+  override getRenderHeight(info: RenderInfo): number {
+    const progress = clamp(
+      (this.pressTicks + info.tickInterp) / this.data.pressDuration,
+      0,
+      1,
+    );
+    return lerp(info.config.buttonHeight, 0, progress);
+  }
+
+  override getCapabilities(info: RenderInfo): Partial<StyleCapabilities> {
+    return {
+      ...super.getCapabilities(info),
+      ticksSinceTrigger: this.pressTicks,
+      ticksSinceActivation: this.activationTicks,
+    };
+  }
+
+  override render(info: RenderInfo): Iterable<RenderPass> {
+    return this.polyRender(info);
   }
 
   override onIntersects(
@@ -64,6 +91,7 @@ export class Button extends PolyObject<typeof ButtonSchema> {
       if (this.pressed) return;
       this.pressed = true;
     }
+    this.activationTicks = 0;
     for (const triggerId of this.data.triggers) {
       if (!triggerId) continue;
       const trigger = runtime.objects.getById(triggerId);
@@ -75,43 +103,19 @@ export class Button extends PolyObject<typeof ButtonSchema> {
 
   override tick(runtime: LevelRuntime): void {
     super.tick(runtime);
-    if (this.data.once && this.pressed && this.pressProgress < 1) {
-      this.pressProgress = Math.min(1, this.pressProgress + PRESS_SPEED);
-    }
-  }
-
-  override getPathInfo(info: RenderInfo): PathInfo {
-    const { outlineWidth, waterWallHeight, buttonHeight } = info.config;
-    let progress = 0;
     if (this.data.once && this.pressed) {
-      const interp = info.playing ? info.tickInterp : 0;
-      progress = Math.min(1, this.pressProgress + PRESS_SPEED * interp);
+      this.pressTicks++;
     }
-    return {
-      heightLayer: LAYERS.WALL_HEIGHT,
-      outlineLayer: LAYERS.OBJECTS_2,
-      fillLayer: LAYERS.OBJECTS_3,
-      outlineColor: this.data.buttonShadeColor,
-      fillColor:
-        progress > 0
-          ? blendColors(
-              this.data.buttonColor,
-              this.data.buttonPressedColor,
-              progress,
-            )
-          : this.data.buttonColor,
-      height: lerp(buttonHeight, 0, progress),
-      shadow: false,
-      outlineOutset: -outlineWidth,
-      waterWallHeight: waterWallHeight - outlineWidth,
-    };
+    if (this.activationTicks >= 0) {
+      this.activationTicks++;
+    }
   }
 
   override getState(runtime: LevelRuntime): Record<string, unknown> {
     return {
       ...super.getState(runtime),
       pressed: this.pressed,
-      pressProgress: this.pressProgress,
+      pressTicks: this.pressTicks,
     };
   }
 
@@ -121,13 +125,13 @@ export class Button extends PolyObject<typeof ButtonSchema> {
   ): void {
     super.loadState(state, runtime);
     this.pressed = state.pressed as boolean;
-    this.pressProgress = state.pressProgress as number;
+    this.pressTicks = state.pressTicks as number;
   }
 
   override sceneReset(runtime: LevelRuntime): void {
     super.sceneReset(runtime);
     this.pressed = false;
-    this.pressProgress = 0;
+    this.pressTicks = -1;
   }
 }
 registerLevelObject('button', Button);

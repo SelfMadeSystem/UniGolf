@@ -65,7 +65,7 @@ registerStyle(
       // instead of making a whole ass new style for activation
       baseColor: rgbSchema.default(DEFAULT_COLOR),
       activeColor: rgbSchema.default(DEFAULT_COLOR),
-      maxTicks: z.number().int().default(10),
+      duration: z.number().int().default(10),
     }),
     *render({
       wall: { getPaths },
@@ -78,13 +78,51 @@ registerStyle(
       yield pass(
         params.layer,
         ctx => {
-          const { baseColor, activeColor, maxTicks } = params;
+          const { baseColor, activeColor, duration } = params;
           const color = blendColors(
             activeColor,
             baseColor,
             ticksSinceActivation >= 0
-              ? clamp((ticksSinceActivation + tickInterp) / maxTicks, 0, 1)
+              ? clamp((ticksSinceActivation + tickInterp) / duration, 0, 1)
               : 1,
+          );
+          ctx.fillStyle = color;
+          ctx.fill(topPath);
+        },
+        z,
+      );
+    },
+  }),
+);
+registerStyle(
+  'top-fill-trigger',
+  defineStyle({
+    label: 'Top fill (trigger)',
+    requires: ['wall', 'ticksSinceTrigger'],
+    params: z.object({
+      layer: layerSchema.default(LAYERS.WALL_FILL),
+      // TODO: Replace `top-fill`'s color with something that can use `ticksSinceTrigger`
+      // instead of making a whole ass new style for trigger
+      baseColor: rgbSchema.default(DEFAULT_COLOR),
+      triggeredColor: rgbSchema.default(DEFAULT_COLOR),
+      duration: z.number().int().default(10),
+    }),
+    *render({
+      wall: { getPaths },
+      ticksSinceTrigger,
+      z,
+      params,
+      info: { tickInterp },
+    }) {
+      const { topPath } = getPaths();
+      yield pass(
+        params.layer,
+        ctx => {
+          const { baseColor, triggeredColor, duration } = params;
+          const color = blendColors(
+            baseColor,
+            triggeredColor,
+            clamp((ticksSinceTrigger + tickInterp) / duration, 0, 1),
           );
           ctx.fillStyle = color;
           ctx.fill(topPath);
@@ -375,6 +413,41 @@ registerStyle(
   }),
 );
 registerStyle(
+  'floor-stroke',
+  defineStyle({
+    label: 'Floor stroke',
+    requires: ['wall'],
+    params: z.object({
+      layer: layerSchema.default(LAYERS.OBJECTS_1),
+      color: rgbSchema.default(DEFAULT_COLOR),
+      width: z.number().min(0).default(DEFAULT_WIDTH),
+      lineCap: lineCapSchema.default('round'),
+      lineJoin: lineJoinSchema.default('round'),
+      clip: z.boolean().default(false),
+    }),
+    *render({ wall: { getPaths }, z, params }) {
+      const { floorPath } = getPaths();
+      if (params.width <= 0) return;
+      yield pass(
+        params.layer,
+        ctx => {
+          if (params.clip) {
+            ctx.save();
+            ctx.clip(floorPath);
+          }
+          ctx.strokeStyle = params.color;
+          ctx.lineWidth = params.width;
+          ctx.lineCap = params.lineCap;
+          ctx.lineJoin = params.lineJoin;
+          ctx.stroke(floorPath);
+          if (params.clip) ctx.restore();
+        },
+        z,
+      );
+    },
+  }),
+);
+registerStyle(
   'highlight',
   defineStyle({
     label: 'Highlight',
@@ -469,5 +542,12 @@ registerStylePreset('breakable', [
   'top-outline',
   'top-fill',
   'top-pattern',
+  'water-wall',
+]);
+
+registerStylePreset('button', [
+  'height-fill',
+  'top-fill-trigger',
+  'floor-stroke',
   'water-wall',
 ]);

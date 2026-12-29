@@ -20,7 +20,7 @@ export class BouncyWall extends PolyObject<typeof BouncyWallSchema> {
     defaults: {
       'height-fill': { color: '#cc5555' },
       'height-stroke': { color: '#cc5555' },
-      outline: { color: '#cc5555' },
+      'top-outline': { color: '#cc5555' },
       'top-fill-activation': {
         baseColor: '#ff6b6b',
         activeColor: '#ff8787',

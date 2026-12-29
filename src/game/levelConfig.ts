@@ -34,6 +34,8 @@ export enum LAYERS {
   DEBUG,
 }
 
+export const layerSchema = z.enum(LAYERS);
+
 export const levelConfigSchema = z.object({
   styleDefaults: z.record(z.string(), styleStackSchema).default({}),
   waterFillColor: stringSchema.default('#40A0FF'),

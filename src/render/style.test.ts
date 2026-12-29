@@ -53,7 +53,7 @@ test('styles and presets are selected by capabilities, not object type', () => {
   expect(getStyleIds(legacyStyleProfile)).not.toContain('seams');
   expect(getStyleIds(legacyStyleProfile)).not.toContain('test:polygon-wall');
   expect(getStylePresetIds(legacyStyleProfile)).not.toContain('pipe');
-  expect(() => createStyleComponent(newProfile, 'direction')).toThrow();
+  expect(() => createStyleComponent(newProfile, 'direction', 0)).toThrow();
   expect(() => createStylePreset(legacyStyleProfile, 'pipe')).toThrow();
   const wall = new MovingWall({});
   expect(getStyleIds(wall.styleProfile)).toContain('direction');
@@ -88,9 +88,9 @@ test('door defaults are independent from wall defaults across presets', () => {
   expect(
     door.find(component => component.id === 'top-fill')!.params.color,
   ).toBe('#815b38');
-  expect(door.find(component => component.id === 'outline')!.params.color).toBe(
-    '#694829',
-  );
+  expect(
+    door.find(component => component.id === 'top-outline')!.params.color,
+  ).toBe('#694829');
   expect(
     wall.find(component => component.id === 'top-fill')!.params.color,
   ).toBe('#388164');
@@ -143,7 +143,7 @@ test('presets create independent components and stacks round-trip through serial
   expect(stack.map(component => component.id)).toEqual([
     'height-fill',
     'height-stroke',
-    'outline',
+    'top-outline',
     'top-fill',
     'water-wall',
     'seams',
@@ -195,7 +195,7 @@ test('component ordering is preserved within layers while global layers still wi
     }),
   );
   const component = (name: string, layer: number) => ({
-    ...createStyleComponent(Wall.styleProfile, 'testOrder'),
+    ...createStyleComponent(Wall.styleProfile, 'testOrder', 0),
     params: { name, layer },
   });
   const wall = new Wall({
@@ -238,7 +238,7 @@ test('level defaults are inherited, overridden per object and survive level seri
     }),
   );
   const component = (name: string) => ({
-    ...createStyleComponent(Wall.styleProfile, 'testInheritance'),
+    ...createStyleComponent(Wall.styleProfile, 'testInheritance', 0),
     params: { name },
   });
   const defaultStack = [component('level')];

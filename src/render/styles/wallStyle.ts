@@ -1,5 +1,5 @@
 import { getCachePattern } from '../canvasCache';
-import { LAYERS } from '@/game/levelConfig';
+import { LAYERS, layerSchema } from '@/game/levelConfig';
 import { pass } from '@/render/drawable';
 import {
   type StyleProfile,
@@ -7,16 +7,20 @@ import {
   registerStyle,
   registerStylePreset,
 } from '@/render/style';
-import { directionPass, highlightPass } from '@/render/styles/builtin';
 import { blendColors } from '@/utils/colorUtils';
-import { Vec2Schema, rgbSchema } from '@/utils/data';
+import {
+  Vec2Schema,
+  lineCapSchema,
+  lineJoinSchema,
+  rgbSchema,
+} from '@/utils/data';
 import { clamp } from '@/utils/mathUtils';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
 
 const DEFAULT_WIDTH = 4;
-const color = '#388164';
-const outline = '#29694f';
+const DEFAULT_COLOR = '#388164';
+const DEFAULT_OUTLINE = '#29694f';
 
 export const wallStyleProfile: StyleProfile = {
   capabilities: ['polygon', 'wall'],
@@ -28,29 +32,19 @@ export const movingWallStyleProfile: StyleProfile = {
   capabilities: ['polygon', 'wall', 'direction'],
 };
 
-export const doorStyleProfile: StyleProfile = {
-  ...movingWallStyleProfile,
-  defaults: {
-    'top-fill': { color: '#815b38' },
-    'top-stroke': { color: '#815b38' },
-    outline: { color: '#694829' },
-    'height-fill': { color: '#694829' },
-    'height-stroke': { color: '#694829' },
-  },
-};
-
 registerStyle(
   'top-fill',
   defineStyle({
     label: 'Top fill',
     requires: ['wall'],
     params: z.object({
-      color: rgbSchema.default(color),
+      layer: layerSchema.default(LAYERS.WALL_FILL),
+      color: rgbSchema.default(DEFAULT_COLOR),
     }),
     *render({ wall: { getPaths }, z, params }) {
       const { topPath } = getPaths();
       yield pass(
-        LAYERS.WALL_FILL,
+        params.layer,
         ctx => {
           ctx.fillStyle = params.color;
           ctx.fill(topPath);
@@ -66,10 +60,11 @@ registerStyle(
     label: 'Top fill (activation)',
     requires: ['wall', 'ticksSinceActivation'],
     params: z.object({
+      layer: layerSchema.default(LAYERS.WALL_FILL),
       // TODO: Replace `top-fill`'s color with something that can use `ticksSinceActivation`
       // instead of making a whole ass new style for activation
-      baseColor: rgbSchema.default(color),
-      activeColor: rgbSchema.default(color),
+      baseColor: rgbSchema.default(DEFAULT_COLOR),
+      activeColor: rgbSchema.default(DEFAULT_COLOR),
       maxTicks: z.number().int().default(10),
     }),
     *render({
@@ -81,7 +76,7 @@ registerStyle(
     }) {
       const { topPath } = getPaths();
       yield pass(
-        LAYERS.WALL_FILL,
+        params.layer,
         ctx => {
           const { baseColor, activeColor, maxTicks } = params;
           const color = blendColors(
@@ -105,11 +100,12 @@ registerStyle(
     label: 'Top pattern',
     requires: ['wall'],
     params: z.object({
+      layer: layerSchema.default(LAYERS.WALL_FILL),
       fill: rgbSchema.default(''),
       stroke: rgbSchema.default(''),
       lineWidth: z.number().min(0).default(DEFAULT_WIDTH),
-      lineCap: z.enum(['butt', 'round', 'square']).default('butt'),
-      lineJoin: z.enum(['miter', 'round', 'bevel']).default('miter'),
+      lineCap: lineCapSchema.default('butt'),
+      lineJoin: lineJoinSchema.default('miter'),
       pattern: z.string().default(''),
       size: Vec2Schema.default(new Vector2(25, 25)),
       patternScale: z.number().int().default(0),
@@ -120,7 +116,7 @@ registerStyle(
     *render({ wall: { height, getPaths }, scale, origin, z, params, info }) {
       const { topPath } = getPaths();
       yield pass(
-        LAYERS.WALL_FILL,
+        params.layer,
         ctx => {
           const {
             fill,
@@ -186,21 +182,29 @@ registerStyle(
     label: 'Top stroke',
     requires: ['wall'],
     params: z.object({
-      color: rgbSchema.default(color),
+      layer: layerSchema.default(LAYERS.WALL_FILL),
+      color: rgbSchema.default(DEFAULT_COLOR),
       width: z.number().min(0).default(DEFAULT_WIDTH),
+      lineCap: lineCapSchema.default('round'),
+      lineJoin: lineJoinSchema.default('round'),
+      clip: z.boolean().default(true),
     }),
     *render({ wall: { getPaths }, z, params }) {
       const { topPath } = getPaths();
       if (params.width <= 0) return;
       yield pass(
-        LAYERS.WALL_FILL,
+        params.layer,
         ctx => {
-          ctx.save();
-          ctx.clip(topPath);
+          if (params.clip) {
+            ctx.save();
+            ctx.clip(topPath);
+          }
           ctx.strokeStyle = params.color;
           ctx.lineWidth = params.width;
+          ctx.lineCap = params.lineCap;
+          ctx.lineJoin = params.lineJoin;
           ctx.stroke(topPath);
-          ctx.restore();
+          if (params.clip) ctx.restore();
         },
         z,
       );
@@ -213,10 +217,14 @@ registerStyle(
     label: 'Top stroke (activation)',
     requires: ['wall', 'ticksSinceActivation'],
     params: z.object({
-      baseColor: rgbSchema.default(color),
-      activeColor: rgbSchema.default(color),
+      layer: layerSchema.default(LAYERS.WALL_FILL),
+      baseColor: rgbSchema.default(DEFAULT_COLOR),
+      activeColor: rgbSchema.default(DEFAULT_COLOR),
       maxTicks: z.number().int().default(10),
+      lineCap: lineCapSchema.default('round'),
+      lineJoin: lineJoinSchema.default('round'),
       width: z.number().min(0).default(DEFAULT_WIDTH),
+      clip: z.boolean().default(true),
     }),
     *render({
       wall: { getPaths },
@@ -228,10 +236,12 @@ registerStyle(
       const { topPath } = getPaths();
       if (params.width <= 0) return;
       yield pass(
-        LAYERS.WALL_FILL,
+        params.layer,
         ctx => {
-          ctx.save();
-          ctx.clip(topPath);
+          if (params.clip) {
+            ctx.save();
+            ctx.clip(topPath);
+          }
           const { baseColor, activeColor, maxTicks } = params;
           const color = blendColors(
             activeColor,
@@ -242,8 +252,10 @@ registerStyle(
           );
           ctx.strokeStyle = color;
           ctx.lineWidth = params.width;
+          ctx.lineCap = params.lineCap;
+          ctx.lineJoin = params.lineJoin;
           ctx.stroke(topPath);
-          ctx.restore();
+          if (params.clip) ctx.restore();
         },
         z,
       );
@@ -251,24 +263,29 @@ registerStyle(
   }),
 );
 registerStyle(
-  'outline',
+  'top-outline',
   defineStyle({
-    label: 'Outline',
+    label: 'Top Outline',
     requires: ['wall'],
     params: z.object({
-      color: rgbSchema.default(outline),
+      layer: layerSchema.default(LAYERS.WALL_OUTLINE),
+      color: rgbSchema.default(DEFAULT_OUTLINE),
+      lineCap: lineCapSchema.default('round'),
+      lineJoin: lineJoinSchema.default('round'),
       width: z.number().min(0).default(DEFAULT_WIDTH),
     }),
     *render({ wall: { getPaths }, z, params }) {
       const { topPath } = getPaths();
       if (params.width <= 0) return;
       yield pass(
-        LAYERS.WALL_OUTLINE,
+        params.layer,
         ctx => {
           ctx.lineJoin = 'round';
           ctx.lineCap = 'round';
           ctx.strokeStyle = params.color;
           ctx.lineWidth = params.width;
+          ctx.lineCap = params.lineCap;
+          ctx.lineJoin = params.lineJoin;
           ctx.stroke(topPath);
         },
         z,
@@ -282,13 +299,14 @@ registerStyle(
     label: 'Height fill',
     requires: ['wall'],
     params: z.object({
-      color: rgbSchema.default(outline),
+      layer: layerSchema.default(LAYERS.WALL_HEIGHT),
+      color: rgbSchema.default(DEFAULT_OUTLINE),
     }),
     *render({ wall: { height, getPaths }, z, params }) {
       if (height <= 0) return;
       const { heightPath } = getPaths();
       yield pass(
-        LAYERS.WALL_HEIGHT,
+        params.layer,
         ctx => {
           ctx.fillStyle = params.color;
           ctx.fill(heightPath);
@@ -304,19 +322,24 @@ registerStyle(
     label: 'Height stroke',
     requires: ['wall'],
     params: z.object({
-      color: rgbSchema.default(outline),
+      layer: layerSchema.default(LAYERS.WALL_HEIGHT),
+      lineCap: lineCapSchema.default('round'),
+      lineJoin: lineJoinSchema.default('round'),
+      color: rgbSchema.default(DEFAULT_OUTLINE),
       width: z.number().min(0).default(DEFAULT_WIDTH),
     }),
     *render({ wall: { height, getPaths }, z, params }) {
       if (height <= 0) return;
       const { heightPath } = getPaths();
       yield pass(
-        LAYERS.WALL_HEIGHT,
+        params.layer,
         ctx => {
           ctx.lineJoin = 'round';
           ctx.lineCap = 'round';
           ctx.strokeStyle = params.color;
           ctx.lineWidth = params.width;
+          ctx.lineCap = params.lineCap;
+          ctx.lineJoin = params.lineJoin;
           ctx.stroke(heightPath);
         },
         z,
@@ -330,7 +353,10 @@ registerStyle(
     label: 'Water wall',
     requires: ['wall'],
     params: z.object({
+      // no layer for this. it's my special littl boi~
       width: z.number().min(0).default(DEFAULT_WIDTH),
+      lineCap: lineCapSchema.default('round'),
+      lineJoin: lineJoinSchema.default('round'),
     }),
     *render({ params, info, wall: { getPaths } }) {
       const { waterWallColor } = info.config;
@@ -339,8 +365,8 @@ registerStyle(
         ctx.fillStyle = waterWallColor;
         ctx.fill(waterWallPath);
         if (params.width <= 0) return;
-        ctx.lineJoin = 'round';
-        ctx.lineCap = 'round';
+        ctx.lineJoin = params.lineJoin;
+        ctx.lineCap = params.lineCap;
         ctx.strokeStyle = waterWallColor;
         ctx.lineWidth = params.width;
         ctx.stroke(waterWallPath);
@@ -354,17 +380,32 @@ registerStyle(
     label: 'Highlight',
     requires: ['wall'],
     params: z.object({
+      layer: layerSchema.default(LAYERS.WALL_FILL),
       color: rgbSchema.default('#ffffff'),
+      lineCap: lineCapSchema.default('round'),
+      lineJoin: lineJoinSchema.default('round'),
       width: z.number().min(0).default(DEFAULT_WIDTH),
       opacity: z.number().min(0).max(1).default(0.16).meta({ step: 0.05 }),
     }),
-    render: ctx =>
-      highlightPass(
-        ctx,
-        ctx.params.color,
-        ctx.params.width,
-        ctx.params.opacity,
-      ),
+    *render({ wall: { getPaths }, z, params }) {
+      yield pass(
+        params.layer,
+        ctx => {
+          const { topPath } = getPaths();
+          ctx.save();
+          ctx.clip(topPath);
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = params.color;
+          ctx.globalAlpha = params.opacity;
+          ctx.lineWidth = params.width;
+          ctx.lineCap = params.lineCap;
+          ctx.lineJoin = params.lineJoin;
+          ctx.stroke(topPath);
+          ctx.restore();
+        },
+        z,
+      );
+    },
   }),
 );
 registerStyle(
@@ -373,25 +414,49 @@ registerStyle(
     label: 'Direction indicator',
     requires: ['wall', 'direction'],
     params: z.object({
+      layer: layerSchema.default(LAYERS.WALL_FILL),
       color: rgbSchema.default('#ffffff'),
       size: z.number().positive().default(0.25).meta({ step: 0.05 }),
       opacity: z.number().min(0).max(1).default(0.5).meta({ step: 0.05 }),
     }),
-    render: ctx => directionPass(ctx, ctx.params),
+    *render({ direction, origin, scale, wall: { height }, info, z, params }) {
+      if (!direction || !direction.lenSq()) return;
+      const size = Math.min(Math.abs(scale.x), Math.abs(scale.y)) * params.size;
+      yield pass(
+        params.layer,
+        ctx => {
+          ctx.save();
+          ctx.translate(origin.x, origin.y - height);
+          ctx.rotate(direction.angle());
+          ctx.strokeStyle = params.color;
+          ctx.globalAlpha = params.opacity;
+          ctx.lineWidth = info.config.outlineWidth;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-size, -size);
+          ctx.lineTo(size, 0);
+          ctx.lineTo(-size, size);
+          ctx.stroke();
+          ctx.restore();
+        },
+        z,
+      );
+    },
   }),
 );
 
 registerStylePreset('default', [
   'height-fill',
   'height-stroke',
-  'outline',
+  'top-outline',
   'top-fill',
   'water-wall',
 ]);
 registerStylePreset('bouncy', [
   'height-fill',
   'height-stroke',
-  'outline',
+  'top-outline',
   'top-fill-activation',
   'top-pattern',
   'top-stroke-activation',
@@ -401,7 +466,7 @@ registerStylePreset('bouncy', [
 registerStylePreset('breakable', [
   'height-fill',
   'height-stroke',
-  'outline',
+  'top-outline',
   'top-fill',
   'top-pattern',
   'water-wall',

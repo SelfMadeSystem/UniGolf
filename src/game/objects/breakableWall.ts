@@ -21,7 +21,7 @@ export class BreakableWall extends PolyObject<typeof WallSchema> {
     defaults: {
       'height-fill': { color: '#806600' },
       'height-stroke': { color: '#806600' },
-      outline: { color: '#806600' },
+      'top-outline': { color: '#806600' },
       'top-fill': { color: '#ffcc00' },
       'top-pattern': {
         fill: '',

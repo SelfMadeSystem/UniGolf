@@ -168,7 +168,7 @@ describe('level renderer', () => {
       'style',
       stack.filter(
         component =>
-          component.id !== 'outline' && component.id !== 'water-wall',
+          component.id !== 'top-outline' && component.id !== 'water-wall',
       ),
     );
     expect(layers(4)).toEqual([
@@ -176,11 +176,13 @@ describe('level renderer', () => {
       LAYERS.WALL_HEIGHT,
       LAYERS.WALL_FILL,
     ]);
-    wall.set('style', [createStyleComponent(Wall.styleProfile, 'outline')]);
+    wall.set('style', [
+      createStyleComponent(Wall.styleProfile, 'top-outline', 0),
+    ]);
     expect(layers(4)).toEqual([LAYERS.WALL_OUTLINE]);
     wall.set('style', [
       {
-        ...createStyleComponent(Wall.styleProfile, 'outline'),
+        ...createStyleComponent(Wall.styleProfile, 'top-outline', 0),
         params: { color: '#123456', width: 0 },
       },
     ]);
@@ -272,7 +274,7 @@ describe('level renderer', () => {
 
   test('direction style remains compatible when a moving wall stops', () => {
     const wall = new MovingWall({
-      style: [createStyleComponent(MovingWall.styleProfile, 'direction')],
+      style: [createStyleComponent(MovingWall.styleProfile, 'direction', 0)],
     });
     const draw = () => [...wall.render(frame({ playing: true }))];
     expect(draw()).toHaveLength(0);

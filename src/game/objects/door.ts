@@ -5,7 +5,7 @@ import type { Triggerable } from './triggerable';
 import type { LevelRuntime } from '@/game/levelRuntime';
 import type { RenderInfo, RenderPass } from '@/render/drawable';
 import type { StyleCapabilities } from '@/render/style';
-import { doorStyleProfile } from '@/render/styles/wallStyle';
+import { movingWallStyleProfile } from '@/render/styles/wallStyle';
 import { Vec2Schema, booleanSchema, numberSchema } from '@/utils/data';
 import { Vector2 } from '@/utils/vec';
 import z from 'zod';
@@ -31,7 +31,16 @@ export class Door
   implements Triggerable
 {
   static override schema = DoorSchema;
-  static override styleProfile = doorStyleProfile;
+  static override styleProfile = {
+    ...movingWallStyleProfile,
+    defaults: {
+      'top-fill': { color: '#815b38' },
+      'top-stroke': { color: '#815b38' },
+      'top-outline': { color: '#694829' },
+      'height-fill': { color: '#694829' },
+      'height-stroke': { color: '#694829' },
+    },
+  };
   public moveFrom: Vector2 = new Vector2(0);
   public moveTo: Vector2 = new Vector2(0);
   public moveIndex: number = 0;

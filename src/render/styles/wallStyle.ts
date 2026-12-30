@@ -620,6 +620,113 @@ registerStyle(
     },
   }),
 );
+registerStyle(
+  'direction-repeating-moving',
+  defineStyle({
+    label: 'Direction repeating moving',
+    requires: ['wall', 'direction', 'speed'],
+    params: z.object({
+      layer: layerSchema.default(LAYERS.WALL_FILL),
+      fill: rgbSchema.default('#0004'),
+      stroke: rgbSchema.default(''),
+      lineWidth: z.number().min(0).default(DEFAULT_WIDTH),
+      lineCap: lineCapSchema.default('butt'),
+      lineJoin: lineJoinSchema.default('miter'),
+      pattern: z
+        .string()
+        .default(
+          'M18.75 12.5L12.5 2.5L6.25 2.5L12.5 12.5L6.25 22.5L12.5 22.5Z',
+        ),
+      size: Vec2Schema.default(new Vector2(25, 25)),
+      align: Vec2Schema.default(new Vector2(-1, -1)),
+      offset: Vec2Schema.default(new Vector2(0, 0)),
+      relative: z.boolean().default(true),
+    }),
+    *render({
+      direction,
+      origin,
+      scale,
+      speed,
+      wall: { height, getPaths },
+      z,
+      params,
+      info,
+    }) {
+      if (!direction || !direction.lenSq()) return;
+      const { topPath } = getPaths();
+      yield pass(
+        params.layer,
+        ctx => {
+          const {
+            fill,
+            stroke,
+            lineWidth,
+            lineCap,
+            lineJoin,
+            pattern: pstr,
+            size,
+            align,
+            offset,
+            relative,
+          } = params;
+
+          const patternScale = calculateScaleFactor(
+            size,
+            info.dprZoom,
+            MAX_CANVAS_DIM,
+          );
+          const pattern = getCachePattern(
+            ctx,
+            [
+              ...(fill ? [fill] : []),
+              ...(stroke && lineWidth > 0
+                ? [stroke, lineWidth, lineCap, lineJoin]
+                : []),
+              pstr,
+            ].toString(),
+            (ctx, scale) => {
+              ctx.scale(scale, scale);
+              const path = new Path2D(pstr);
+              if (fill) {
+                ctx.fillStyle = fill;
+                ctx.fill(path);
+              }
+              if (stroke && lineWidth > 0) {
+                ctx.strokeStyle = stroke;
+                ctx.lineWidth = lineWidth;
+                ctx.lineCap = lineCap;
+                ctx.lineJoin = lineJoin;
+                ctx.stroke(path);
+              }
+            },
+            size,
+            info.dprZoom,
+          );
+          pattern.setTransform(
+            new DOMMatrix()
+              .translate(
+                ...(relative
+                  ? origin
+                      .add(align.mult(scale).mult(0.5))
+                      .add(offset)
+                      .add([0, -height])
+                  : new Vector2(0, -height)
+                ).a,
+              )
+              .scale(1 / patternScale)
+              .rotate((direction.angle() * 180) / Math.PI)
+              .translate(info.tickWithInterp * speed * patternScale, 0),
+          );
+
+          ctx.fillStyle = pattern;
+
+          ctx.fill(topPath);
+        },
+        z,
+      );
+    },
+  }),
+);
 
 registerStylePreset('default', [
   'height-fill',
@@ -664,4 +771,10 @@ registerStylePreset('slope', [
   'top-outline',
   'top-fill',
   'direction-repeating',
+]);
+registerStylePreset('conveyor', [
+  'top-outline',
+  'top-fill',
+  'direction-repeating-moving',
+  'direction-repeating-moving',
 ]);

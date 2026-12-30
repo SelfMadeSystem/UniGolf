@@ -727,6 +727,80 @@ registerStyle(
     },
   }),
 );
+registerStyle(
+  'pulse',
+  defineStyle({
+    label: 'Pulse',
+    requires: [],
+    params: z.object({
+      layer: layerSchema.default(LAYERS.FLOOR_OBJECTS_3),
+      color1: rgbSchema.default('#ffff00'),
+      color2: rgbSchema.default('#00000000'),
+      duration: z.number().default(15),
+    }),
+    *render({
+      z,
+      params,
+      radius,
+      wall,
+      info: { tickWithInterp },
+      origin,
+      scale,
+    }) {
+      yield pass(
+        params.layer,
+        ctx => {
+          let path: Path2D;
+
+          if (radius !== undefined) {
+            path = new Path2D();
+            path.arc(origin.x, origin.y, radius, 0, 2 * Math.PI);
+          } else if (wall) {
+            path = wall.getPaths().topPath;
+          } else {
+            throw new Error('Cannot determine path for pulse style');
+          }
+
+          const gradient = ctx.createRadialGradient(
+            origin.x,
+            origin.y + (wall?.height ?? 0),
+            0,
+            origin.x,
+            origin.y + (wall?.height ?? 0),
+            Math.hypot(scale.x, scale.y),
+          );
+
+          const t = tickWithInterp / params.duration;
+
+          gradient.addColorStop(
+            0,
+            blendColors(
+              params.color1,
+              params.color2,
+              Math.abs(((t + 1) % 2) - 1),
+            ),
+          );
+          gradient.addColorStop(
+            t % 1,
+            blendColors(
+              params.color1,
+              params.color2,
+              Math.sign((t % 2) - 1) * 0.5 + 0.5,
+            ),
+          );
+          gradient.addColorStop(
+            1,
+            blendColors(params.color1, params.color2, Math.abs((t % 2) - 1)),
+          );
+
+          ctx.fillStyle = gradient;
+          ctx.fill(path);
+        },
+        z,
+      );
+    },
+  }),
+);
 
 registerStylePreset('default', [
   'height-fill',
@@ -778,3 +852,4 @@ registerStylePreset('conveyor', [
   'direction-repeating-moving',
   'direction-repeating-moving',
 ]);
+registerStylePreset('boost', ['top-outline', 'top-fill-activation', 'pulse']);

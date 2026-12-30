@@ -16,6 +16,7 @@ export type StyleData = z.infer<typeof styleStackSchema>;
 
 export type StyleCapabilities = {
   polygon: { polys: Vector2[][] };
+  radius: number;
   wall: {
     height: number;
     getPaths: () => PolygonPaths;
@@ -39,7 +40,10 @@ export type StyleRenderContext = StyleBaseContext & Partial<StyleCapabilities>;
 export type StyleContext<
   R extends readonly StyleCapability[],
   P,
-> = StyleBaseContext & Pick<StyleCapabilities, R[number]> & { params: P };
+> = StyleBaseContext &
+  Pick<StyleCapabilities, R[number]> & {
+    params: P;
+  } & Partial<StyleCapabilities>;
 
 export type StyleProfile = {
   capabilities: readonly StyleCapability[];

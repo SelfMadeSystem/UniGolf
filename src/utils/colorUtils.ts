@@ -47,6 +47,20 @@ export function blendColors(
   const rgba1 = hexToRGBA(color1);
   const rgba2 = hexToRGBA(color2);
 
+  if (rgba1.a === 0) {
+    return rgbaToHex({
+      ...rgba2,
+      a: Math.round(rgba1.a * (1 - alpha) + rgba2.a * alpha),
+    });
+  }
+
+  if (rgba2.a === 0) {
+    return rgbaToHex({
+      ...rgba1,
+      a: Math.round(rgba1.a * (1 - alpha) + rgba2.a * alpha),
+    });
+  }
+
   const blended: RGBA = {
     r: Math.round(rgba1.r * (1 - alpha) + rgba2.r * alpha),
     g: Math.round(rgba1.g * (1 - alpha) + rgba2.g * alpha),
